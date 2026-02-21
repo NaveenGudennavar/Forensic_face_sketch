@@ -1,0 +1,10 @@
+flask
+opencv-python
+numpy
+requests
+Pillow
+deepface
+tf-keras
+google-generativeai
+spacy
+python-dotenv

@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recognize - Hawkeye</title>
+    <style>
+        :root {
+            --bezel-color: #333;
+            --chin-gradient: linear-gradient(to bottom, #e0e0e0 0%, #c0c0c0 100%);
+            --stand-gradient: linear-gradient(to right, #bdbdbd 0%, #e0e0e0 50%, #bdbdbd 100%);
+            --base-gradient: linear-gradient(to bottom, #9e9e9e 0%, #757575 100%);
+            --scan-color: #00ffd5;
+        }
+
+        body {
+            margin: 0;
+            background: #1a1a2e;
+            color: white;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            width: 100%;
+            background: #0f3460;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .back-btn {
+            background: none;
+            border: 1px solid white;
+            color: white;
+            padding: 5px 15px;
+            cursor: pointer;
+            margin-right: 20px;
+        }
+
+        .main-container {
+            display: flex;
+            width: 90%;
+            max-width: 1200px;
+            margin-top: 30px;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .upload-section {
+            flex: 1;
+            min-width: 300px;
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: fit-content;
+        }
+
+        .results-section {
+            flex: 2;
+            min-width: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin-top: 20px;
+            border: 2px dashed #555;
+            display: none;
+        }
+
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-top: 20px;
+        }
+
+        .btn {
+            border: 2px solid gray;
+            color: gray;
+            background-color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* Monitor Design */
+        .monitor-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 70%;
+            /* Adjusted size */
+            min-width: 300px;
+            max-width: 700px;
+            filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.3));
+            margin-top: 10px;
+        }
+
+        .screen-frame {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: var(--bezel-color);
+            border: 4px solid var(--bezel-color);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen-content {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            overflow: hidden;
+        }
+
+        /* Scanner Area */
+        .scanner-box {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .corner {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 4px solid #aaa;
+        }
+
+        .top-left {
+            top: 0;
+            left: 0;
+            border-right: none;
+            border-bottom: none;
+            border-radius: 8px 0 0 0;
+        }
+
+        .top-right {
+            top: 0;
+            right: 0;
+            border-left: none;
+            border-bottom: none;
+            border-radius: 0 8px 0 0;
+        }
+
+        .bottom-left {
+            bottom: 0;
+            left: 0;
+            border-right: none;
+            border-top: none;
+            border-radius: 0 0 0 8px;
+        }
+
+        .bottom-right {
+            bottom: 0;
+            right: 0;
+            border-left: none;
+            border-top: none;
+            border-radius: 0 0 8px 0;
+        }
+
+        .scan-bar {
+            position: absolute;
+            width: 80%;
+            height: 40px;
+            background: linear-gradient(to bottom, transparent, var(--scan-color), transparent);
+            opacity: 0.6;
+            z-index: 2;
+            animation: scanMove 3s infinite ease-in-out;
+            box-shadow: 0 0 15px var(--scan-color);
+        }
+
+        @keyframes scanMove {
+            0% {
+                top: 15%;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.6;
+            }
+
+            90% {
+                opacity: 0.6;
+            }
+
+            100% {
+                top: 75%;
+                opacity: 0;
+            }
+        }
+
+        .face-icon {
+            width: 100px;
+            height: 120px;
+            fill: none;
+            stroke: #ddd;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.2));
+        }
+
+        /* Result View */
+        .match-result-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: none;
+        }
+
+        .match-result-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .match-overlay-monitor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            /* Make background transparent gradient */
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            /* Align bottom to match gradient */
+            box-sizing: border-box;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            /* Ensure text pop */
+        }
+
+        .chin {
+            height: 40px;
+            width: 100%;
+            background: var(--chin-gradient);
+            margin-bottom: -1px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .logo {
+            width: 12px;
+            height: 12px;
+            background: #444;
+            border-radius: 50%;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+            margin-right: 10px;
+        }
+
+        .stand-neck {
+            width: 100px;
+            height: 60px;
+            background: var(--stand-gradient);
+            clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%);
+            margin-top: -4px;
+            z-index: 0;
+        }
+
+        .stand-base {
+            width: 140px;
+            height: 10px;
+            background: var(--base-gradient);
+            border-radius: 2px 2px 6px 6px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .loading-text {
+            position: absolute;
+            bottom: 20px;
+            color: var(--scan-color);
+            font-family: monospace;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* View Details Button */
+        .details-btn {
+            display: none;
+            padding: 6px 20px;
+            background: linear-gradient(135deg, #00e5ff, #00b8d4);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0, 229, 255, 0.3);
+            position: absolute;
+        }
+
+        .details-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 20px rgba(0, 229, 255, 0.5);
+        }
+
+        /* Modal Popup */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: linear-gradient(145deg, #16213e, #1a1a2e);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 520px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 229, 255, 0.1);
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            padding: 20px 24px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.2em;
+            color: #00e5ff;
+            letter-spacing: 1px;
+        }
+
+        .modal-close {
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 68, 68, 0.3);
+            border-color: #ff4444;
+        }
+
+        .modal-body {
+            padding: 20px 24px;
+        }
+
+        .detail-photo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(0, 229, 255, 0.4);
+            display: block;
+            margin: 0 auto 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 12px;
+        }
+
+        .detail-label {
+            min-width: 130px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: white;
+            font-size: 0.95em;
+            flex: 1;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .status-wanted {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff6666;
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        .status-missing {
+            background: rgba(255, 165, 0, 0.2);
+            color: #ffa500;
+            border: 1px solid rgba(255, 165, 0, 0.3);
+        }
+
+        .status-suspect {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .status-cleared {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-unknown {
+            background: rgba(128, 128, 128, 0.2);
+            color: #aaa;
+            border: 1px solid rgba(128, 128, 128, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px;
+            }
+
+            .main-container {
+                flex-direction: column;
+                margin-top: 15px;
+            }
+
+            .upload-section {
+                width: 100%;
+                min-width: auto;
+                box-sizing: border-box;
+            }
+
+            .results-section {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .monitor-container {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .btn {
+                width: 100%;
+                font-size: 16px;
+            }
+
+            #preview {
+                max-height: 200px;
+            }
+
+            .screen-frame {
+                border-width: 2px;
+                border-radius: 10px;
+            }
+
+            .chin {
+                height: 30px;
+            }
+
+            .stand-neck {
+                width: 60px;
+                height: 30px;
+            }
+
+            .stand-base {
+                width: 100px;
+                height: 8px;
+            }
+
+            .details-btn {
+                padding: 4px 12px;
+                font-size: 0.7em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <button class="back-btn" onclick="location.href='/'">&larr; Back</button>
+        <h2>Face Recognition</h2>
+    </div>
+
+    <div class="main-container">
+        <div class="upload-section">
+            <h3>Upload Sketch</h3>
+            <div class="upload-btn-wrapper">
+                <button class="btn">Select File</button>
+                <input type="file" name="file" id="fileInput" accept="image/*" onchange="previewFile()">
+            </div>
+            <img id="preview" src="#" alt="Sketch Preview">
+            <button id="searchBtn" class="btn"
+                style="background:#00e5ff; color:#1a1a2e; border:none; margin-top: 20px; display:none;"
+                onclick="startSearch()">Search Database</button>
+        </div>
+
+        <div class="results-section">
+            <!-- Monitor Component -->
+            <div class="monitor-container" id="monitorDisplay" style="display: none;">
+                <div class="screen-frame">
+                    <div class="screen-content">
+
+                        <!-- 1. Scanner View -->
+                        <div id="scannerView" class="scanner-box" style="display: flex;">
+                            <div class="corner top-left"></div>
+                            <div class="corner top-right"></div>
+                            <div class="corner bottom-left"></div>
+                            <div class="corner bottom-right"></div>
+
+                            <div class="scan-bar"></div>
+
+                            <!-- Use user's sketch for scanning -->
+                            <img id="scanningImg" src=""
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 20px; box-sizing: border-box; filter: drop-shadow(0 0 5px rgba(0,255,213,0.3));">
+
+                            <div class="loading-text">SEARCHING DATABASE...</div>
+                        </div>
+
+                        <!-- 2. Result View -->
+                        <div id="resultView" class="match-result-container">
+                            <img id="matchImage" src="" class="match-result-img">
+                            <div class="match-overlay-monitor">
+                                <div>
+                                    <div id="matchName" style="font-size: 1.5em; font-weight: bold;">Unknown</div>
+                                    <div id="matchFile" style="font-size: 0.9em; color: #ccc;">ID: -</div>
+                                </div>
+                                <div id="matchScore" style="font-size: 1.5em; color: #00ffd5; font-weight: bold;">0%
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="chin">
+                        <div class="logo"></div>
+                        <button class="details-btn" id="detailsBtn" onclick="viewDetails()">🔍 VIEW DETAILS</button>
+                    </div>
+                </div>
+
+                <div class="stand-neck"></div>
+                <div class="stand-base"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Person Details Modal -->
+    <div class="modal-overlay" id="detailsModal" onclick="if(event.target===this)closeDetails()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>📋 PERSON DETAILS</h2>
+                <button class="modal-close" onclick="closeDetails()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <p style="text-align:center; color:#aaa;">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMatchFilename = null;
+
+        function previewFile() {
+            const preview = document.getElementById('preview');
+            const file = document.getElementById('fileInput').files[0];
+            const reader = new FileReader();
+
+            reader.addEventListener("load", function () {
+                preview.src = reader.result;
+                preview.style.display = 'block';
+                document.getElementById('searchBtn').style.display = 'block';
+            }, false);
+
+            if (file) {
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function startSearch() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files[0]) return;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            // Reset state
+            currentMatchFilename = null;
+            document.getElementById('detailsBtn').style.display = 'none';
+
+            // UI State: Show Monitor & Start Scanning
+            document.getElementById('monitorDisplay').style.display = 'flex';
+            document.getElementById('scannerView').style.display = 'flex';
+            document.getElementById('resultView').style.display = 'none';
+
+            // Set scanner image to user's sketch
+            const previewSrc = document.getElementById('preview').src;
+            document.getElementById('scanningImg').src = previewSrc;
+
+            const minAnimationTime = 3000; // 3 seconds min
+            const startTime = Date.now();
+
+            fetch('/api/recognize', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    const elapsed = Date.now() - startTime;
+                    const remaining = Math.max(0, minAnimationTime - elapsed);
+
+                    setTimeout(() => {
+                        document.getElementById('scannerView').style.display = 'none';
+                        const resultView = document.getElementById('resultView');
+
+                        if (data.matches && data.matches.length > 0) {
+                            // Show the first match (Top 1)
+                            const match = data.matches[0];
+                            const imgUrl = `/db_images/${match.filename}`;
+
+                            // Store filename for details lookup
+                            currentMatchFilename = match.filename;
+
+                            // Safety check for similarity
+                            let score = "0";
+                            try {
+                                score = match.similarity ? match.similarity.toFixed(2) : "0";
+                            } catch (e) { score = "Unknown"; }
+
+                            const imgEl = document.getElementById('matchImage');
+                            console.log("Loading image from:", imgUrl);
+                            imgEl.style.display = 'block';
+                            imgEl.src = imgUrl;
+
+                            document.getElementById('matchName').innerText = match.name || "Unknown";
+                            document.getElementById('matchFile').innerText = `ID: ${match.filename}`;
+                            document.getElementById('matchScore').innerText = `${score}% Match`;
+
+                            resultView.style.display = 'flex';
+                            resultView.style.flexDirection = 'column';
+
+                            // Show the View Details button
+                            document.getElementById('detailsBtn').style.display = 'block';
+                        } else {
+                            // Show "No Match" state in monitor
+                            resultView.style.display = 'flex';
+                            resultView.style.justifyContent = 'center';
+                            resultView.style.alignItems = 'center';
+                            resultView.innerHTML = '<div style="color:#ff4444; font-size:1.5em; font-weight:bold; text-align:center;">NO MATCH FOUND<br><span style="font-size:0.6em; color:#ccc;">Try a clearer sketch</span></div>';
+                        }
+                    }, remaining);
+                })
+                .catch(err => {
+                    console.error("Search Error:", err);
+                    document.getElementById('scannerView').style.display = 'none';
+                    const resultView = document.getElementById('resultView');
+                    resultView.style.display = 'flex';
+                    resultView.style.justifyContent = 'center';
+                    resultView.style.alignItems = 'center';
+                    resultView.innerHTML = `<div style="color:red; font-weight:bold; text-align:center;">SYSTEM ERROR<br><span style="font-size:0.6em; color:#ccc;">${err.message}</span></div>`;
+                });
+        }
+
+        // ---- View Details Popup ----
+        function viewDetails() {
+            if (!currentMatchFilename) return;
+
+            const modal = document.getElementById('detailsModal');
+            const body = document.getElementById('modalBody');
+            body.innerHTML = '<p style="text-align:center; color:#aaa;">Loading...</p>';
+            modal.classList.add('active');
+
+            fetch(`/api/person/${encodeURIComponent(currentMatchFilename)}`)
+                .then(r => r.json())
+                .then(person => {
+                    if (person.error) {
+                        body.innerHTML = `<p style="text-align:center; color:#ff4444;">No details found for this person.</p>`;
+                        return;
+                    }
+
+                    const statusClass = (person.status || '').toLowerCase().replace(/\s+/g, '');
+                    const statusMap = { wanted: 'wanted', missing: 'missing', suspect: 'suspect', cleared: 'cleared' };
+                    const sClass = statusMap[statusClass] || 'unknown';
+
+                    body.innerHTML = `
+                        <img class="detail-photo" src="/db_images/${person.filename}" alt="Photo">
+                        <div class="detail-row">
+                            <span class="detail-label">Full Name</span>
+                            <span class="detail-value">${person.name || 'N/A'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Age</span>
+                            <span class="detail-value">${person.age || 'N/A'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Gender</span>
+                            <span class="detail-value">${person.gender || 'N/A'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value"><span class="status-badge status-${sClass}">${person.status || 'Unknown'}</span></span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Address</span>
+                            <span class="detail-value">${person.address || 'N/A'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Criminal History</span>
+                            <span class="detail-value">${person.criminal_history || 'None on record'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Notes</span>
+                            <span class="detail-value">${person.notes || 'No additional notes'}</span>
+                        </div>
+                    `;
+                })
+                .catch(err => {
+                    body.innerHTML = `<p style="text-align:center; color:#ff4444;">Error loading details: ${err.message}</p>`;
+                });
+        }
+
+        function closeDetails() {
+            document.getElementById('detailsModal').classList.remove('active');
+        }
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetails(); });
+    </script>
+
+</body>
+
+</html>

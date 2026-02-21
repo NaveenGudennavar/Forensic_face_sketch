@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline Witness Description - Hawkeye</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-green: #0aff0a;
+            --dark-bg: #050510;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(0, 243, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(10, 255, 10, 0.1) 0%, transparent 20%);
+        }
+
+        .cyber-border {
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+            position: relative;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+        }
+
+        .cyber-border::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 10px;
+            height: 10px;
+            border-top: 2px solid var(--neon-blue);
+            border-left: 2px solid var(--neon-blue);
+        }
+
+        .cyber-border::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 10px;
+            height: 10px;
+            border-bottom: 2px solid var(--neon-blue);
+            border-right: 2px solid var(--neon-blue);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .robot-container {
+            width: 310px;
+            height: 310px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-mask-image: radial-gradient(circle, white 40%, transparent 75%);
+            mask-image: radial-gradient(circle, white 40%, transparent 75%);
+        }
+
+        .robot-container img,
+        .robot-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 12px;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        .scan-line {
+            width: 100%;
+            height: 2px;
+            background: var(--neon-green);
+            position: absolute;
+            z-index: 10;
+            animation: scan 2s linear infinite;
+            opacity: 0.5;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        .component-img {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            image-rendering: -webkit-optimize-contrast;
+            /* Webkit (Chrome/Safari) */
+            image-rendering: crisp-edges;
+            /* Firefox */
+            filter: none !important;
+            /* Ensure no filters applied */
+        }
+
+        .component-img.selected {
+            outline: 3px dashed var(--neon-blue);
+            outline-offset: 5px;
+        }
+
+        .control-btn {
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .control-btn:hover {
+            background: var(--neon-blue);
+            color: black;
+        }
+
+        .component-radio {
+            accent-color: var(--neon-blue);
+            cursor: pointer;
+        }
+
+        .token {
+            display: inline-block;
+            padding: 4px 8px;
+            margin: 2px;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            border-radius: 4px;
+            animation: fadeIn 0.3s;
+        }
+
+        .token.filtered {
+            background: rgba(10, 255, 10, 0.2);
+            border-color: var(--neon-green);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #processing-viz {
+            display: none;
+        }
+
+        /* Mobile Scaling for Canvas */
+        @media (max-width: 800px) {
+            #editor-canvas-container {
+                transform-origin: top left;
+                transform: scale(0.45);
+                /* Scale down significantly for mobile */
+                margin-bottom: -320px;
+                /* Compensate for empty space after scale */
+            }
+
+            /* wrapper to handle the scaled space */
+            .lg\:col-span-3 {
+                height: 300px;
+                /* approximate height after scale */
+                display: flex;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            .grid-cols-1.lg\:grid-cols-4 {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .space-y-6 {
+                margin-top: 20px;
+            }
+
+            h2 {
+                font-size: 1.2rem;
+            }
+
+            .cyber-border {
+                padding: 1rem;
+            }
+        }
+
+        @media (min-width: 801px) and (max-width: 1024px) {
+            #editor-canvas-container {
+                transform-origin: top left;
+                transform: scale(0.7);
+                margin-bottom: -180px;
+            }
+
+            .lg\:col-span-3 {
+                height: 450px;
+            }
+        }
+    </style>
+</head>
+
+<body class="p-8">
+
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-12 border-b border-gray-800 pb-4">
+        <div class="flex items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold tracking-wider text-[var(--neon-blue)]">HAWKEYE <span
+                        class="text-xs text-[var(--neon-green)] align-top ml-1"></span></h1>
+                <p class="text-gray-400 text-sm tracking-[0.2em]">WITNESS DESCRIPTION INTERFACE</p>
+            </div>
+        </div>
+        <a href="/" class="text-gray-400 hover:text-white transition">EXIT MODULE</a>
+    </header>
+
+    <main class="max-w-6xl mx-auto space-y-8">
+
+        <!-- Input & Results Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+
+            <!-- Input Section -->
+            <section class="cyber-border p-8 rounded-lg relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-2 text-[var(--neon-blue)] text-xs opacity-50">INPUT_STREAM_ACTIVE
+                </div>
+
+                <!--
+                    AVATAR OPTIONS: Uncomment ONE of the options below.
+                    Option 1: Image (PNG/GIF) — change src to your file path
+                    Option 2: Video (MP4/WebM) — change src to your file path
+                -->
+
+                <!-- Option 1: Image (PNG or GIF) — uncomment below & comment Option 2 to use image
+                <div class="robot-container mb-6" id="robot-avatar">
+                    <img src="/assets/elements/head_icon.png" alt="NLP Assistant">
+                </div>
+                -->
+
+                <!-- Option 2: Video (MP4/WebM) -->
+                <div class="robot-container mb-6" id="robot-avatar">
+                    <video src="/assets/your_video.mp4" autoplay loop muted playsinline></video>
+                </div>
+
+                <h2 class="text-2xl font-bold mb-4 text-[var(--neon-green)] glow-text">WITNESS STATEMENT</h2>
+                <p class="text-gray-400 mb-6 text-sm">
+                    Describe the suspect's facial features in detail (e.g., "Male, around 40, long curly hair, narrow
+                    eyes,
+                    pointed nose").
+                    <button onclick="openHelpModal()"
+                        class="ml-2 inline-flex items-center justify-center w-5 h-5 rounded-full border border-[var(--neon-blue)] text-[var(--neon-blue)] text-xs hover:bg-[var(--neon-blue)] hover:text-black transition-colors cursor-pointer"
+                        title="View Examples">i</button>
+                    <br><span class="text-xs text-[var(--neon-blue)]">System processing is purely offline.</span>
+                </p>
+
+                <textarea id="description-input"
+                    class="w-full h-40 bg-black/50 border border-gray-700 text-white p-4 rounded focus:outline-none focus:border-[var(--neon-blue)] transition text-lg font-mono mb-6"
+                    placeholder="Start typing description..."></textarea>
+
+                <button onclick="processDescription()"
+                    class="w-full py-4 bg-[var(--neon-blue)]/10 border border-[var(--neon-blue)] text-[var(--neon-blue)] hover:bg-[var(--neon-blue)] hover:text-black transition font-bold tracking-widest text-lg flex items-center justify-center gap-2 group">
+                    <span class="group-hover:animate-pulse">PROCESS DESCRIPTION</span>
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </section>
+
+            <!-- Processing Visualization / Results Section -->
+            <section class="cyber-border p-8 rounded-lg relative min-h-[500px]">
+                <div class="scan-line" id="scan-line"></div>
+                <div class="absolute top-0 right-0 p-2 text-[var(--neon-green)] text-xs opacity-50">DATA_EXTRACTION
+                </div>
+
+                <!-- Processing Visualization (shown during processing) -->
+                <div id="processing-viz">
+                    <h2 class="text-xl font-bold mb-4 text-white border-b border-gray-800 pb-2">PROCESSING PIPELINE</h2>
+
+                    <div class="space-y-6">
+                        <!-- Step 1: Tokenization -->
+                        <div id="step-tokenization" class="hidden">
+                            <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-2">STEP 1: TOKENIZATION</h3>
+                            <div id="tokens-display" class="bg-black/40 p-4 rounded min-h-[80px]"></div>
+                        </div>
+
+                        <!-- Step 2: Stop Word Removal -->
+                        <div id="step-stopwords" class="hidden">
+                            <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-2">STEP 2: STOP WORD REMOVAL</h3>
+                            <div id="filtered-tokens-display" class="bg-black/40 p-4 rounded min-h-[80px]"></div>
+                        </div>
+
+                        <!-- Step 3: Feature Extraction -->
+                        <div id="step-extraction" class="hidden">
+                            <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-2">STEP 3: FEATURE EXTRACTION</h3>
+                            <div id="extraction-display"
+                                class="bg-black/40 p-4 rounded min-h-[80px] text-green-400 font-mono text-xs">
+                                Analyzing linguistic patterns...<br>
+                                Extracting facial attributes...<br>
+                                Applying gender constraints...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Results (shown after processing) -->
+                <div id="results-section">
+                    <h2 class="text-xl font-bold mb-4 text-white border-b border-gray-800 pb-2">EXTRACTED FEATURES</h2>
+                    <div id="features-container" class="space-y-2 mb-6">
+                        <div class="text-gray-500 italic text-sm">Waiting for input...</div>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-gray-800">
+                        <h3 class="text-xs font-bold text-[var(--neon-blue)] mb-2">SYSTEM LOG</h3>
+                        <div id="status-log"
+                            class="font-mono text-[10px] text-green-500 h-24 overflow-y-auto bg-black/50 p-2 border border-gray-800 rounded">
+                            > System initialized...<br>
+                            > NLP Model: English (Core) [OFFLINE]<br>
+                            > Graphic Assets Loaded.<br>
+                            > Ready for input.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Interactive Face Editor Section -->
+        <section class="cyber-border p-8 rounded-lg relative">
+            <div class="absolute top-0 right-0 p-2 text-[var(--neon-blue)] text-xs opacity-50">FACE_CREATION_CENTRE
+            </div>
+
+            <h2 class="text-2xl font-bold mb-6 text-white border-b border-gray-800 pb-2">INTERACTIVE FACE EDITOR</h2>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+
+                <!-- Canvas Area (3 columns) -->
+                <div class="lg:col-span-3">
+                    <div id="editor-canvas-container"
+                        class="bg-white rounded border-4 border-[var(--neon-blue)] relative"
+                        style="width: 700px; height: 600px; box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);">
+                        <p
+                            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-gray-400 text-sm">
+                            Generated face will appear here
+                        </p>
+                        <!-- Component images will be dynamically added here -->
+                    </div>
+                </div>
+
+                <!-- Controls Panel (1 column) -->
+                <div class="space-y-6">
+                    <!-- Component Selection -->
+                    <div class="bg-white/5 p-4 rounded border border-gray-700">
+                        <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-3">SELECT COMPONENT</h3>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="head" class="component-radio">
+                                <span>Head</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="hair" class="component-radio" checked>
+                                <span>Hair</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="eyes" class="component-radio">
+                                <span>Eyes</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="eyebrows" class="component-radio">
+                                <span>Eyebrows</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="nose" class="component-radio">
+                                <span>Nose</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="lips" class="component-radio">
+                                <span>Lips</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="facialHair" class="component-radio">
+                                <span>Facial Hair</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="left_ear" class="component-radio">
+                                <span>Left Ear</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="right_ear" class="component-radio">
+                                <span>Right Ear</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                <input type="radio" name="component" value="neck" class="component-radio">
+                                <span>Neck</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Position Controls -->
+                    <div class="bg-white/5 p-4 rounded border border-gray-700">
+                        <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-3">POSITION</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div></div>
+                            <button onclick="moveComponent(0, -5)" class="control-btn">↑</button>
+                            <div></div>
+                            <button onclick="moveComponent(-5, 0)" class="control-btn">←</button>
+                            <div></div>
+                            <button onclick="moveComponent(5, 0)" class="control-btn">→</button>
+                            <div></div>
+                            <button onclick="moveComponent(0, 5)" class="control-btn">↓</button>
+                            <div></div>
+                        </div>
+                    </div>
+
+                    <!-- Size Controls -->
+                    <div class="bg-white/5 p-4 rounded border border-gray-700">
+                        <h3 class="text-sm font-bold text-[var(--neon-blue)] mb-3">SIZE</h3>
+                        <div class="flex gap-2">
+                            <button onclick="resizeComponent(1.1)" class="control-btn flex-1">+</button>
+                            <button onclick="resizeComponent(0.9)" class="control-btn flex-1">−</button>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="space-y-2">
+                        <button onclick="clearCanvas()"
+                            class="w-full py-2 bg-red-500/20 border border-red-500 text-red-400 hover:bg-red-500 hover:text-white transition font-bold rounded">
+                            CLEAR ALL
+                        </button>
+                        <button onclick="saveSketch()"
+                            class="w-full py-2 bg-green-500/20 border border-green-500 text-green-400 hover:bg-green-500 hover:text-white transition font-bold rounded">
+                            SAVE SKETCH
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Help Modal for Examples -->
+    <div id="help-modal"
+        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center">
+        <div
+            class="bg-[rgba(10,10,20,0.95)] border border-[var(--neon-blue)] rounded-lg p-8 max-w-2xl w-[90%] relative shadow-[0_0_50px_rgba(0,243,255,0.2)] cyber-border">
+            <button onclick="closeHelpModal()"
+                class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">✕</button>
+            <h2
+                class="text-2xl font-bold text-[var(--neon-blue)] mb-6 tracking-widest border-b border-gray-800 pb-2 flex items-center gap-3">
+                <span class="text-3xl">ℹ</span> DESCRIPTION EXAMPLES
+            </h2>
+
+            <div class="space-y-6 text-gray-300 font-mono text-sm leading-relaxed max-h-[70vh] overflow-y-auto pr-2">
+                <div class="p-4 bg-white/5 rounded border border-white/10">
+                    <h3 class="text-[var(--neon-green)] font-bold mb-2 text-lg border-b border-white/10 pb-1 w-fit">MAN
+                    </h3>
+                    <p class="opacity-90">"A man was seen with a round face and curly hair. His eyes are quite large and
+                        expressive, giving him a friendly look. He has arched eyebrows and a small nose. His lips are
+                        full, and he has a clean-shaven look with no facial hair, though his ears are quite noticeable."
+                    </p>
+                </div>
+
+                <div class="p-4 bg-white/5 rounded border border-white/10">
+                    <h3 class="text-[var(--neon-blue)] font-bold mb-2 text-lg border-b border-white/10 pb-1 w-fit">WOMAN
+                    </h3>
+                    <p class="opacity-90">"A female witness, around 25 years old, with an small face and long hair. She
+                        has large round eyes and full lips with normal eyebrow"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openHelpModal() {
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+
+        // Close on outside click
+        document.getElementById('help-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'help-modal') closeHelpModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeHelpModal();
+        });
+
+        // Component state tracking
+        let components = {};
+        let selectedComponent = 'hair';
+        let isDragging = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        // Listen for component selection changes
+        document.querySelectorAll('input[name="component"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                selectedComponent = e.target.value;
+                updateSelection();
+            });
+        });
+
+        function updateSelection() {
+            Object.keys(components).forEach(key => {
+                if (components[key].element) {
+                    components[key].element.classList.toggle('selected', key === selectedComponent);
+                }
+            });
+        }
+
+        async function processDescription() {
+            const input = document.getElementById('description-input').value;
+            if (!input.trim()) return;
+
+            const log = document.getElementById('status-log');
+            const scanLine = document.getElementById('scan-line');
+            const processingViz = document.getElementById('processing-viz');
+            const resultsSection = document.getElementById('results-section');
+
+            // Hide results, show processing
+            resultsSection.style.display = 'none';
+            processingViz.style.display = 'block';
+
+            log.innerHTML += `<br>> Processing input: "${input.substring(0, 20)}..."`;
+            scanLine.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/offline-chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: input })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    scanLine.style.display = 'none';
+                    if (data.error.includes("Gender not specified")) {
+                        alert("⚠️ GENDER REQUIRED\n\nPlease describe the gender (e.g., 'A man with...', 'A woman with...') to proceed.");
+                        log.innerHTML += `<br><span style="color:#ffaa00">> Gender missing. Waiting for input...</span>`;
+                    } else {
+                        log.innerHTML += `<br><span style="color:red">> ERROR: ${data.error}</span>`;
+                        alert("Error: " + data.error);
+                    }
+                    processingViz.style.display = 'none';
+                    resultsSection.style.display = 'block';
+                    return;
+                }
+
+                // Animate processing steps
+                await animateProcessing(data.steps);
+
+                scanLine.style.display = 'none';
+                log.innerHTML += `<br>> Extraction Complete.`;
+
+                // Show final results
+                processingViz.style.display = 'none';
+                resultsSection.style.display = 'block';
+                renderFeatures(data.features);
+
+                if (data.components) {
+                    log.innerHTML += `<br>> Generating Sketch...`;
+                    await generateFace(data.components);
+                    log.innerHTML += `<br>> Sketch Generated Successfully.`;
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                log.innerHTML += `<br>> CONNECTION ERROR: ${error.message}`;
+                scanLine.style.display = 'none';
+                processingViz.style.display = 'none';
+                resultsSection.style.display = 'block';
+            }
+        }
+
+        async function animateProcessing(steps) {
+            // Step 1: Tokenization
+            document.getElementById('step-tokenization').classList.remove('hidden');
+            const tokensDiv = document.getElementById('tokens-display');
+            tokensDiv.innerHTML = '';
+
+            for (let i = 0; i < steps.tokens.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                const span = document.createElement('span');
+                span.className = 'token';
+                span.textContent = steps.tokens[i];
+                tokensDiv.appendChild(span);
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            // Step 2: Stop word removal
+            document.getElementById('step-stopwords').classList.remove('hidden');
+            const filteredDiv = document.getElementById('filtered-tokens-display');
+            filteredDiv.innerHTML = '';
+
+            for (let i = 0; i < steps.filtered_tokens.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                const span = document.createElement('span');
+                span.className = 'token filtered';
+                span.textContent = steps.filtered_tokens[i];
+                filteredDiv.appendChild(span);
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            // Step 3: Feature extraction
+            document.getElementById('step-extraction').classList.remove('hidden');
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+
+        function renderFeatures(features) {
+            const container = document.getElementById('features-container');
+            container.innerHTML = '';
+
+            const mappings = {
+                'gender_age': 'Gender',
+                'head_shape': 'Head Shape',
+                'hair_style': 'Hair Style',
+                'eye_type': 'Eye Type',
+                'eyebrow_type': 'Eyebrows',
+                'nose_type': 'Nose',
+                'lip_type': 'Lips',
+                'facial_hair': 'Facial Hair'
+            };
+
+            for (const [key, label] of Object.entries(mappings)) {
+                let val = features[key] || '';
+                // Show "Default" only if value is empty or none
+                if (!val || val === '' || val === 'none') {
+                    val = (key === 'facial_hair') ? 'None' : 'Default';
+                }
+
+                let colorClass = (val === 'Default' || val === 'None') ? 'text-gray-600' : 'text-white';
+
+                const div = document.createElement('div');
+                div.className = 'p-2 border-b border-gray-800';
+                div.innerHTML = `
+                    <span class="text-[var(--neon-blue)] text-xs uppercase w-32 inline-block">${label}</span>
+                    <span class="${colorClass} text-sm font-bold capitalize">${val}</span>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        async function generateFace(apiComponents) {
+            const container = document.getElementById('editor-canvas-container');
+            container.innerHTML = ''; // Clear existing
+
+            const positions = {
+                'head': { x: 150, y: 60, w: 320, h: 480 },
+                'hair': { x: 75, y: -30, w: 470, h: 500 },
+                'eyes': { x: 240, y: 250, w: 220, h: 80 },
+                'eyebrows': { x: 240, y: 210, w: 220, h: 50 },
+                'nose': { x: 310, y: 320, w: 80, h: 100 },
+                'lips': { x: 290, y: 410, w: 120, h: 60 },
+                'facialHair': { x: 225, y: 360, w: 250, h: 200 },
+                'left_ear': { x: 40, y: 210, w: 180, h: 120 },   // Left ear positioned left
+                'right_ear': { x: 380, y: 210, w: 180, h: 120 }, // Right ear positioned right
+                'neck': { x: 170, y: 450, w: 280, h: 150 } // Centered
+            };
+
+            const zOrder = ['neck', 'left_ear', 'right_ear', 'head', 'facialHair', 'lips', 'nose', 'eyes', 'eyebrows', 'hair'];
+
+            for (const category of zOrder) {
+                const path = apiComponents[category];
+                if (!path) continue;
+
+                const pos = positions[category];
+                if (!pos) continue;
+
+                const img = document.createElement('img');
+                img.crossOrigin = "Anonymous"; // Prevent tainted canvas
+                img.src = "/" + path;
+                img.className = 'component-img';
+                img.style.left = pos.x + 'px';
+                img.style.top = pos.y + 'px';
+                img.style.width = pos.w + 'px';
+                img.style.height = 'auto'; // Maintain aspect ratio
+                img.style.maxHeight = pos.h + 'px'; // Optional constraint
+                img.style.objectFit = 'contain';
+                img.dataset.category = category;
+
+                // Store component state
+                components[category] = {
+                    element: img,
+                    x: pos.x,
+                    y: pos.y,
+                    scale: 1
+                };
+
+                // Add drag handlers
+                img.addEventListener('mousedown', startDrag);
+
+                container.appendChild(img);
+            }
+
+            updateSelection();
+        }
+
+        function startDrag(e) {
+            e.preventDefault();
+            const category = e.target.dataset.category;
+            selectedComponent = category;
+
+            // Update radio button
+            const radio = document.querySelector(`input[value="${category}"]`);
+            if (radio) radio.checked = true;
+            updateSelection();
+
+            isDragging = true;
+            dragOffsetX = e.clientX - components[category].x;
+            dragOffsetY = e.clientY - components[category].y;
+
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function doDrag(e) {
+            if (!isDragging || !components[selectedComponent]) return;
+
+            const comp = components[selectedComponent];
+            comp.x = e.clientX - dragOffsetX;
+            comp.y = e.clientY - dragOffsetY;
+            comp.element.style.left = comp.x + 'px';
+            comp.element.style.top = comp.y + 'px';
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        function moveComponent(dx, dy) {
+            const comp = components[selectedComponent];
+            if (!comp) return;
+
+            comp.x += dx;
+            comp.y += dy;
+            comp.element.style.left = comp.x + 'px';
+            comp.element.style.top = comp.y + 'px';
+        }
+
+        function resizeComponent(factor) {
+            const comp = components[selectedComponent];
+            if (!comp) return;
+
+            comp.scale *= factor;
+            comp.element.style.transform = `scale(${comp.scale})`;
+            comp.element.style.transformOrigin = 'top left';
+        }
+
+        function clearCanvas() {
+            document.getElementById('editor-canvas-container').innerHTML = '<p class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-gray-400 text-sm">Generated face will appear here</p>';
+            components = {};
+        }
+
+        function saveSketch() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 700;
+            canvas.height = 600;
+            const ctx = canvas.getContext('2d');
+
+            // 1. Fill background white
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Define z-order (must match generateFace)
+            const zOrder = ['neck', 'left_ear', 'right_ear', 'head', 'facialHair', 'lips', 'nose', 'eyes', 'eyebrows', 'hair'];
+
+            // 3. Draw each component
+            zOrder.forEach(category => {
+                const comp = components[category];
+                if (comp && comp.element && comp.element.complete) {
+                    ctx.save();
+
+                    // Handle scaling while preserving aspect ratio (mimic object-fit: contain)
+                    // 1. Get the box dimensions (what the user sees as the container)
+                    const boxW = comp.element.clientWidth;
+                    const boxH = comp.element.clientHeight;
+
+                    // 2. Get the intrinsic image dimensions
+                    const naturalW = comp.element.naturalWidth;
+                    const naturalH = comp.element.naturalHeight;
+
+                    // 3. Calculate "contain" dimensions
+                    // Determine which dimension is the limiting factor
+                    const ratioW = boxW / naturalW;
+                    const ratioH = boxH / naturalH;
+                    const scale = Math.min(ratioW, ratioH);
+
+                    // 4. Calculate actual drawn size
+                    const drawW = naturalW * scale;
+                    const drawH = naturalH * scale;
+
+                    // 5. Calculate centering offsets (default object-position is 50% 50%)
+                    const offsetX = (boxW - drawW) / 2;
+                    const offsetY = (boxH - drawH) / 2;
+
+                    // 6. Apply user's scaling (comp.scale) and positioning
+                    // The user's scale applies to the whole box, so we scale everything
+                    const finalW = drawW * comp.scale;
+                    const finalH = drawH * comp.scale;
+                    const finalX = comp.x + (offsetX * comp.scale);
+                    const finalY = comp.y + (offsetY * comp.scale);
+
+                    if (finalW > 0 && finalH > 0) {
+                        ctx.drawImage(comp.element, finalX, finalY, finalW, finalH);
+                    }
+
+                    ctx.restore();
+                }
+            });
+
+            // Show loading message immediately to indicate action started
+            const log = document.getElementById('status-log');
+            log.innerHTML += `<br><span style="color: var(--neon-blue);">> Preparing download...</span>`;
+
+            // 4. Convert canvas to blob and download
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    log.innerHTML += `<br><span style="color: #ff0000;">> ✗ Error: Canvas serialization failed.</span>`;
+                    return;
+                }
+
+                try {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const filename = `forensic_sketch_${new Date().getTime()}.png`;
+
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    log.innerHTML += `<br><span style="color: var(--neon-green);">> ✓ Sketch downloaded to PC!</span>`;
+                    log.innerHTML += `<br><span style="color: var(--neon-green);">> Filename: ${filename}</span>`;
+                } catch (error) {
+                    log.innerHTML += `<br><span style="color: #ff0000;">> ✗ Error requesting download: ${error.message}</span>`;
+                    console.error('Download Sketch Error:', error);
+                    alert(`Error downloading sketch: ${error.message}`);
+                }
+            }, 'image/png');
+        }
+    </script>
+</body>
+
+</html>

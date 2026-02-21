@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline NLP Module - Hawkeye</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --dark-bg: #050510;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.05) 0%, transparent 50%);
+        }
+
+        .monitor {
+            width: 800px;
+            height: 600px;
+            border: 2px solid #333;
+            background: #000;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .monitor::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 20px;
+            z-index: -1;
+            background: linear-gradient(45deg, #333, #111, #333);
+        }
+
+        .robot-trigger {
+            width: 300px;
+            height: 300px;
+            cursor: pointer;
+            transition: all 0.5s ease;
+            filter: drop-shadow(0 0 10px var(--neon-blue));
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .robot-trigger:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 30px var(--neon-blue));
+        }
+
+        @keyframes breathe {
+            0% {
+                filter: drop-shadow(0 0 10px var(--neon-blue));
+            }
+
+            50% {
+                filter: drop-shadow(0 0 25px var(--neon-blue));
+            }
+
+            100% {
+                filter: drop-shadow(0 0 10px var(--neon-blue));
+            }
+        }
+
+        .status-text {
+            margin-top: 40px;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+            letter-spacing: 2px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="monitor">
+        <!-- 3D Robot Image (Placeholder) -->
+        <a href="/nlp-description">
+            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712038.png" alt="AI Agent" class="robot-trigger">
+        </a>
+
+        <div class="status-text">
+            <h1 class="text-2xl font-bold">OFFLINE AGENT ACTIVE</h1>
+            <p class="text-sm opacity-70 mt-2">CLICK THE AGENT TO REPORT SUSPECT DESCRIPTION</p>
+        </div>
+    </div>
+
+</body>
+
+</html>

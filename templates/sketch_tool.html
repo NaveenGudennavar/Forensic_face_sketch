@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sketch Creation - Hawkeye</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #050510;
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, rgba(0, 20, 40, 0.95), rgba(10, 10, 30, 0.95));
+            border-bottom: 2px solid rgba(0, 243, 255, 0.3);
+            padding: 12px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: #00f3ff;
+            letter-spacing: 3px;
+            flex: 1;
+        }
+
+        .header-btn {
+            padding: 7px 18px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        /* Main Layout */
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Left: Category Sidebar */
+        .category-bar {
+            width: 80px;
+            background: rgba(0, 10, 20, 0.9);
+            border-right: 1px solid rgba(0, 243, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 8px 0;
+            overflow-y: auto;
+        }
+
+        .cat-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            color: rgba(255, 255, 255, 0.4);
+            border-left: 3px solid transparent;
+        }
+
+        .cat-btn:hover {
+            color: rgba(255, 255, 255, 0.7);
+            background: rgba(0, 243, 255, 0.04);
+        }
+
+        .cat-btn.active {
+            color: #00f3ff;
+            background: rgba(0, 243, 255, 0.08);
+            border-left-color: #00f3ff;
+        }
+
+        .cat-btn img {
+            width: 32px;
+            height: 32px;
+            filter: brightness(0) invert(1);
+            opacity: 0.5;
+        }
+
+        .cat-btn.active img {
+            filter: brightness(0) invert(1) sepia(1) saturate(5) hue-rotate(175deg);
+            opacity: 1;
+        }
+
+        .cat-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        /* Thumbnail Panel */
+        .thumb-panel {
+            width: 260px;
+            background: rgba(0, 5, 15, 0.95);
+            border-right: 1px solid rgba(0, 243, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .thumb-header {
+            padding: 12px 15px;
+            background: rgba(0, 243, 255, 0.05);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .thumb-header h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: #00f3ff;
+        }
+
+        .gender-toggle {
+            display: flex;
+            gap: 4px;
+        }
+
+        .gender-btn {
+            padding: 4px 10px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: none;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .gender-btn.active {
+            background: rgba(0, 243, 255, 0.15);
+            border-color: #00f3ff;
+            color: #00f3ff;
+        }
+
+        .thumb-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            align-content: start;
+        }
+
+        .thumb-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thumb-card:hover {
+            border-color: rgba(0, 243, 255, 0.3);
+            background: rgba(0, 243, 255, 0.05);
+            transform: scale(1.03);
+        }
+
+        .thumb-card.selected {
+            border-color: #00f3ff;
+            background: rgba(0, 243, 255, 0.1);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.2);
+        }
+
+        .thumb-card img {
+            width: 100%;
+            height: 80%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .thumb-id {
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-top: 2px;
+            letter-spacing: 1px;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, rgba(0, 20, 40, 0.3), #050510);
+            position: relative;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            background: white;
+            border: 3px solid rgba(0, 243, 255, 0.4);
+            border-radius: 4px;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15), 0 0 60px rgba(0, 243, 255, 0.05);
+        }
+
+        #sketchCanvas {
+            display: block;
+        }
+
+        /* Right: Adjustment Controls */
+        .controls-panel {
+            width: 200px;
+            background: rgba(0, 10, 20, 0.9);
+            border-left: 1px solid rgba(0, 243, 255, 0.1);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .ctrl-section h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            color: #00f3ff;
+            margin-bottom: 8px;
+        }
+
+        .ctrl-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 4px;
+        }
+
+        .ctrl-grid.pos {
+            grid-template-areas: ". up ." "left . right" ". down .";
+        }
+
+        .ctrl-grid.pos .up {
+            grid-area: up;
+        }
+
+        .ctrl-grid.pos .left {
+            grid-area: left;
+        }
+
+        .ctrl-grid.pos .right {
+            grid-area: right;
+        }
+
+        .ctrl-grid.pos .down {
+            grid-area: down;
+        }
+
+        .ctrl-btn {
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(0, 243, 255, 0.1);
+            border-color: rgba(0, 243, 255, 0.3);
+        }
+
+        .ctrl-btn:active {
+            background: rgba(0, 243, 255, 0.2);
+        }
+
+        .ctrl-row {
+            display: flex;
+            gap: 4px;
+        }
+
+        .ctrl-row .ctrl-btn {
+            flex: 1;
+        }
+
+        .element-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .el-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.02);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: 0.5px;
+        }
+
+        .el-item:hover {
+            background: rgba(0, 243, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .el-item.active {
+            background: rgba(0, 243, 255, 0.1);
+            border-color: rgba(0, 243, 255, 0.3);
+            color: #00f3ff;
+        }
+
+        .el-item .el-radio {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .el-item.active .el-radio {
+            border-color: #00f3ff;
+        }
+
+        .el-item.active .el-radio::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #00f3ff;
+        }
+
+        .el-item .el-status {
+            margin-left: auto;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .el-item .el-status.placed {
+            background: #10b981;
+            box-shadow: 0 0 4px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Action buttons */
+        .action-btns {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .act-btn {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .act-btn.save {
+            border-color: #10b981;
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .act-btn.save:hover {
+            background: #10b981;
+            color: white;
+        }
+
+        .act-btn.clear-comp {
+            border-color: #f59e0b;
+            color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .act-btn.clear-comp:hover {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .act-btn.reset {
+            border-color: #ef4444;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .act-btn.reset:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="header">
+        <button class="header-btn" onclick="location.href='/'">← BACK</button>
+        <h1>🎨 SKETCH CREATION</h1>
+        <button class="header-btn" onclick="saveSketch()">💾 SAVE</button>
+    </div>
+
+    <div class="workspace">
+        <!-- Left: Category Icons -->
+        <div class="category-bar" id="categoryBar"></div>
+
+        <!-- Thumbnail Grid -->
+        <div class="thumb-panel">
+            <div class="thumb-header">
+                <h3 id="panelTitle">HEAD</h3>
+                <div class="gender-toggle">
+                    <button class="gender-btn active" onclick="setGender('man')">M</button>
+                    <button class="gender-btn" onclick="setGender('woman')">W</button>
+                </div>
+            </div>
+            <div class="thumb-grid" id="thumbGrid"></div>
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas-area">
+            <div class="canvas-wrap">
+                <canvas id="sketchCanvas" width="500" height="600"></canvas>
+            </div>
+        </div>
+
+        <!-- Right: Controls -->
+        <div class="controls-panel">
+            <div class="ctrl-section">
+                <h4>ELEMENTS</h4>
+                <div class="element-list" id="elementList">
+                    <!-- built by JS -->
+                </div>
+            </div>
+
+            <div class="ctrl-section">
+                <h4>POSITION</h4>
+                <div class="ctrl-grid pos">
+                    <button class="ctrl-btn up" onclick="moveElement(0,-5)">↑</button>
+                    <button class="ctrl-btn left" onclick="moveElement(-5,0)">←</button>
+                    <button class="ctrl-btn right" onclick="moveElement(5,0)">→</button>
+                    <button class="ctrl-btn down" onclick="moveElement(0,5)">↓</button>
+                </div>
+            </div>
+
+            <div class="ctrl-section">
+                <h4>SIZE</h4>
+                <div class="ctrl-row">
+                    <button class="ctrl-btn" onclick="scaleElement(1.05)">＋</button>
+                    <button class="ctrl-btn" onclick="scaleElement(0.95)">ー</button>
+                </div>
+            </div>
+
+            <div class="ctrl-section">
+                <h4>ROTATION</h4>
+                <div class="ctrl-row">
+                    <button class="ctrl-btn" onclick="rotateElement(-5)">↶</button>
+                    <button class="ctrl-btn" onclick="rotateElement(5)">↷</button>
+                </div>
+            </div>
+
+            <div class="action-btns">
+                <button class="act-btn clear-comp" onclick="clearComponent()">CLEAR COMPONENT</button>
+                <button class="act-btn save" onclick="saveSketch()">SAVE SKETCH</button>
+                <button class="act-btn reset" onclick="resetAll()">RESET ALL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- State ----
+        const canvas = document.getElementById('sketchCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const categories = [
+            { key: 'head', label: 'Head', icon: 'head_icon.png' },
+            { key: 'hair', label: 'Hair', icon: 'hair_icon.png' },
+            { key: 'eyebrows', label: 'Brows', icon: 'eyebrow_icon.png' },
+            { key: 'eyes', label: 'Eyes', icon: 'eye_icon.png' },
+            { key: 'nose', label: 'Nose', icon: 'nose_icon.png' },
+            { key: 'lips', label: 'Lips', icon: 'lip_icon.png' },
+            { key: 'ears', label: 'Ears', icon: 'more.png' },
+            { key: 'facialHair', label: 'Beard', icon: 'beard_icon.png' }
+        ];
+
+        const zOrder = ['head', 'ears', 'facialHair', 'lips', 'nose', 'eyes', 'eyebrows', 'hair'];
+
+        let layers = {};      // category -> { img, x, y, w, h, rotation, id }
+        let activeCategory = 'head';
+        let gender = 'man';
+        let selectedThumbId = {}; // category -> selected element id
+        let dragTarget = null;
+        let dragOffset = { x: 0, y: 0 };
+        let isDragging = false;
+
+        // ---- Init ----
+        function init() {
+            buildCategoryBar();
+            buildElementList();
+            selectCategory('head');
+            setupCanvasDrag();
+        }
+
+        // ---- Category sidebar ----
+        function buildCategoryBar() {
+            const bar = document.getElementById('categoryBar');
+            bar.innerHTML = '';
+            categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'cat-btn' + (cat.key === activeCategory ? ' active' : '');
+                btn.innerHTML = `<img src="/assets/elements/${cat.icon}" alt="${cat.label}"><span class="cat-label">${cat.label}</span>`;
+                btn.onclick = () => selectCategory(cat.key);
+                bar.appendChild(btn);
+            });
+        }
+
+        function selectCategory(key) {
+            activeCategory = key;
+            document.querySelectorAll('.cat-btn').forEach((b, i) => {
+                b.classList.toggle('active', categories[i].key === key);
+            });
+            const cat = categories.find(c => c.key === key);
+            document.getElementById('panelTitle').textContent = cat ? cat.label.toUpperCase() : key.toUpperCase();
+            updateElementList();
+            loadThumbnails(key);
+            drawCanvas();
+        }
+
+        // ---- Element list in adjustments panel ----
+        function buildElementList() {
+            const list = document.getElementById('elementList');
+            list.innerHTML = '';
+            categories.forEach(cat => {
+                const item = document.createElement('div');
+                item.className = 'el-item' + (cat.key === activeCategory ? ' active' : '');
+                item.dataset.key = cat.key;
+                item.innerHTML = `<span class="el-radio"></span><span>${cat.label}</span><span class="el-status"></span>`;
+                item.onclick = () => selectCategory(cat.key);
+                list.appendChild(item);
+            });
+        }
+
+        function updateElementList() {
+            document.querySelectorAll('.el-item').forEach(item => {
+                const key = item.dataset.key;
+                item.classList.toggle('active', key === activeCategory);
+                const dot = item.querySelector('.el-status');
+                dot.classList.toggle('placed', !!layers[key]);
+            });
+        }
+
+        // ---- Gender ----
+        function setGender(g) {
+            gender = g;
+            document.querySelectorAll('.gender-btn').forEach(b => b.classList.toggle('active', b.textContent === (g === 'man' ? 'M' : 'W')));
+            loadThumbnails(activeCategory);
+        }
+
+        // ---- Load thumbnails from API ----
+        async function loadThumbnails(category) {
+            const grid = document.getElementById('thumbGrid');
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:rgba(255,255,255,0.2); padding:20px;">Loading...</div>';
+
+            try {
+                const res = await fetch(`/api/elements/${category}?gender=${gender}`);
+                const elements = await res.json();
+
+                grid.innerHTML = '';
+
+                if (elements.length === 0) {
+                    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:rgba(255,255,255,0.2); padding:30px;">No elements found</div>';
+                    return;
+                }
+
+                elements.forEach(el => {
+                    const card = document.createElement('div');
+                    card.className = 'thumb-card' + (selectedThumbId[category] === el.id ? ' selected' : '');
+                    card.innerHTML = `<img src="/assets/${el.file}" alt="${el.id}"><span class="thumb-id">${el.id}</span>`;
+                    card.onclick = () => applyElement(category, el);
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#ef4444; padding:20px;">Error loading elements</div>';
+            }
+        }
+
+        // ---- Apply element to canvas ----
+        function applyElement(category, elData) {
+            selectedThumbId[category] = elData.id;
+
+            // Update thumb selection UI
+            document.querySelectorAll('.thumb-card').forEach(c => c.classList.remove('selected'));
+            document.querySelectorAll('.thumb-card').forEach(c => {
+                if (c.querySelector('.thumb-id')?.textContent === elData.id) c.classList.add('selected');
+            });
+
+            const img = new Image();
+            img.src = `/assets/${elData.file}`;
+            img.onload = () => {
+                const c = elData.config;
+                layers[category] = {
+                    img: img,
+                    x: c.x,
+                    y: c.y,
+                    w: c.width > 0 ? c.width : img.naturalWidth,
+                    h: c.height > 0 ? c.height : img.naturalHeight,
+                    rotation: 0,
+                    id: elData.id
+                };
+                drawCanvas();
+                updateElementList();
+            };
+        }
+
+        // ---- Canvas Drawing ----
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            zOrder.forEach(cat => {
+                if (layers[cat]) {
+                    const l = layers[cat];
+                    ctx.save();
+
+                    if (l.rotation) {
+                        const cx = l.x + l.w / 2;
+                        const cy = l.y + l.h / 2;
+                        ctx.translate(cx, cy);
+                        ctx.rotate(l.rotation * Math.PI / 180);
+                        ctx.drawImage(l.img, -l.w / 2, -l.h / 2, l.w, l.h);
+                    } else {
+                        ctx.drawImage(l.img, l.x, l.y, l.w, l.h);
+                    }
+
+                    ctx.restore();
+                }
+            });
+
+            // Draw selection border on active layer
+            if (layers[activeCategory]) {
+                const l = layers[activeCategory];
+                ctx.save();
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(l.x - 2, l.y - 2, l.w + 4, l.h + 4);
+                ctx.restore();
+            }
+        }
+
+        // ---- Drag on Canvas ----
+        function setupCanvasDrag() {
+            canvas.addEventListener('mousedown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+                // Find which layer was clicked (reverse z-order for top-most first)
+                let hit = null;
+                for (let i = zOrder.length - 1; i >= 0; i--) {
+                    const cat = zOrder[i];
+                    const l = layers[cat];
+                    if (l && mx >= l.x && mx <= l.x + l.w && my >= l.y && my <= l.y + l.h) {
+                        hit = cat;
+                        break;
+                    }
+                }
+
+                if (hit) {
+                    dragTarget = hit;
+                    isDragging = true;
+                    activeCategory = hit;
+
+                    // Update sidebar selection
+                    document.querySelectorAll('.cat-btn').forEach((b, i) => {
+                        b.classList.toggle('active', categories[i]?.key === hit);
+                    });
+                    const catObj = categories.find(c => c.key === hit);
+                    updateElementList();
+                    document.getElementById('panelTitle').textContent = catObj ? catObj.label.toUpperCase() : hit.toUpperCase();
+
+                    dragOffset.x = mx - layers[hit].x;
+                    dragOffset.y = my - layers[hit].y;
+                    canvas.style.cursor = 'grabbing';
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDragging || !dragTarget || !layers[dragTarget]) return;
+
+                const rect = canvas.getBoundingClientRect();
+                const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+                layers[dragTarget].x = mx - dragOffset.x;
+                layers[dragTarget].y = my - dragOffset.y;
+                drawCanvas();
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                isDragging = false;
+                dragTarget = null;
+                canvas.style.cursor = 'default';
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                isDragging = false;
+                dragTarget = null;
+                canvas.style.cursor = 'default';
+            });
+        }
+
+        // ---- Adjustment Controls ----
+        function moveElement(dx, dy) {
+            if (!layers[activeCategory]) return;
+            layers[activeCategory].x += dx;
+            layers[activeCategory].y += dy;
+            drawCanvas();
+        }
+
+        function scaleElement(factor) {
+            if (!layers[activeCategory]) return;
+            const l = layers[activeCategory];
+            const cx = l.x + l.w / 2;
+            const cy = l.y + l.h / 2;
+            l.w *= factor;
+            l.h *= factor;
+            l.x = cx - l.w / 2;
+            l.y = cy - l.h / 2;
+            drawCanvas();
+        }
+
+        function rotateElement(deg) {
+            if (!layers[activeCategory]) return;
+            layers[activeCategory].rotation = (layers[activeCategory].rotation || 0) + deg;
+            drawCanvas();
+        }
+
+        function clearComponent() {
+            if (layers[activeCategory]) {
+                delete layers[activeCategory];
+                selectedThumbId[activeCategory] = null;
+                loadThumbnails(activeCategory);
+                drawCanvas();
+                updateElementList();
+            }
+        }
+
+        function resetAll() {
+            if (!confirm('Reset entire sketch?')) return;
+            layers = {};
+            selectedThumbId = {};
+            loadThumbnails(activeCategory);
+            drawCanvas();
+            updateElementList();
+        }
+
+        function saveSketch() {
+            // Draw without selection border
+            const tempActive = activeCategory;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            zOrder.forEach(cat => {
+                if (layers[cat]) {
+                    const l = layers[cat];
+                    ctx.save();
+                    if (l.rotation) {
+                        const cx = l.x + l.w / 2;
+                        const cy = l.y + l.h / 2;
+                        ctx.translate(cx, cy);
+                        ctx.rotate(l.rotation * Math.PI / 180);
+                        ctx.drawImage(l.img, -l.w / 2, -l.h / 2, l.w, l.h);
+                    } else {
+                        ctx.drawImage(l.img, l.x, l.y, l.w, l.h);
+                    }
+                    ctx.restore();
+                }
+            });
+
+            const link = document.createElement('a');
+            link.download = 'hawkeye_sketch.png';
+            link.href = canvas.toDataURL();
+            link.click();
+
+            // Redraw with selection
+            drawCanvas();
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,57 @@
+# ===== SECURITY - NEVER COMMIT THESE =====
+.env
+.env.local
+*.env
+
+# AWS credentials
+assets/elements/credentials
+credentials
+
+# ===== PYTHON =====
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# ===== DATABASE & USER DATA =====
+data/images/*
+data/uploads/*
+data/sketches/*
+data/auth.db
+data/persons.json
+data/persons_database.json
+# Keep the folders but not the contents
+!data/images/.gitkeep
+!data/uploads/.gitkeep
+!data/sketches/.gitkeep
+
+# ===== ML MODEL CACHE =====
+*.pkl
+*.h5
+*.pt
+*.pth
+*.onnx
+.deepface/
+
+# ===== VERCEL =====
+.vercel/
+
+# ===== IDE & OS =====
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# ===== LOGS =====
+*.log
+logs/

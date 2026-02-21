@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hawk-Eye Forensic - Face Reconstruction System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/loaders/FBXLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/libs/fflate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --cyan: #00e5ff;
+            --purple: #a855f7;
+            --green: #10b981;
+            --amber: #f59e0b;
+        }
+
+        body {
+            margin: 0;
+            background-color: #030303;
+            color: #ffffff;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Glass UI Components */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .glass:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-5px);
+        }
+
+        body>canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            pointer-events: auto;
+        }
+
+        /* Sections */
+        .section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 4rem 2rem;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .content-wrap {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            pointer-events: none;
+        }
+
+        .reveal-card {
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateY(60px);
+        }
+
+        /* Scanline Overlay */
+        .scanline {
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: linear-gradient(to bottom,
+                    transparent,
+                    rgba(0, 229, 255, 0.03) 50%,
+                    transparent);
+            background-size: 100% 4px;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0.2;
+        }
+
+        .gradient-cyan {
+            background: linear-gradient(90deg, #fff, var(--cyan));
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Interactive Card Styling from Snippet */
+        .action-card {
+            height: 320px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-radius: 24px;
+            border-width: 2px;
+            cursor: pointer;
+        }
+
+        .action-card h2 {
+            font-size: 1.2rem;
+            letter-spacing: 0.1em;
+            line-height: 1.4;
+            margin-top: 1rem;
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* 3D Model Container - Bottom Right */
+        #model-container {
+            position: fixed !important;
+            bottom: 20px !important;
+            right: 20px !important;
+            left: auto !important;
+            top: auto !important;
+            width: 300px;
+            height: 300px;
+            cursor: pointer;
+            z-index: 9999;
+            pointer-events: auto;
+            animation: popup 0.5s ease-out;
+        }
+
+        #model-container canvas {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 300px !important;
+            height: 300px !important;
+        }
+
+        @keyframes popup {
+            0% {
+                transform: scale(0) translateY(100px);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        #model-tooltip {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #00e5ff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        #model-container:hover #model-tooltip {
+            opacity: 1;
+        }
+
+        .loading-3d {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00e5ff;
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            z-index: 10;
+        }
+
+        .nlp-tooltip {
+            position: absolute;
+            top: -50px;
+            right: 0;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .nlp-trigger:hover .nlp-tooltip {
+            opacity: 1;
+        }
+
+        /* Speech Bubble for NLP Model Hover */
+        #nlp-speech-bubble {
+            position: fixed;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transform: scale(0.6) translateY(30px) rotate(-5deg);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10000;
+            filter: drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.2));
+        }
+
+        #nlp-speech-bubble.visible {
+            opacity: 1;
+            transform: scale(1) translateY(0) rotate(0deg);
+        }
+
+        .nlp-bubble-body {
+            background: rgba(10, 10, 30, 0.9);
+            border: 2px solid #00e5ff;
+            border-radius: 20px;
+            padding: 12px 20px;
+            text-align: center;
+            position: relative;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3), inset 0 0 15px rgba(0, 229, 255, 0.05);
+        }
+
+        .nlp-bubble-text {
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.4;
+            margin: 0;
+            letter-spacing: 0.5px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .nlp-bubble-text .highlight {
+            color: #00e5ff;
+        }
+
+        .nlp-bubble-text .emoji {
+            display: inline-block;
+            margin-left: 4px;
+            font-size: 15px;
+        }
+
+        .nlp-bubble-tail {
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 20px solid #00e5ff;
+            margin-top: -1px;
+            align-self: flex-end;
+            margin-right: 30px;
+            position: relative;
+            transform: rotate(-10deg);
+        }
+
+        .nlp-bubble-tail::after {
+            content: '';
+            position: absolute;
+            top: -24px;
+            left: -9px;
+            border-left: 9px solid transparent;
+            border-right: 9px solid transparent;
+            border-top: 17px solid rgba(10, 10, 30, 0.9);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            #model-container {
+                width: 150px !important;
+                height: 150px !important;
+                bottom: 10px !important;
+                right: 10px !important;
+            }
+
+            #model-container canvas {
+                width: 150px !important;
+                height: 150px !important;
+            }
+
+            #nlp-speech-bubble {
+                transform: scale(0.8) translateY(0) rotate(0deg) !important;
+                right: 20px;
+                bottom: 180px;
+                /* Position above the smaller model */
+                left: auto;
+                top: auto;
+            }
+
+            .section {
+                padding: 6rem 1rem;
+            }
+
+            h1 {
+                font-size: 3.5rem !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="flash"></div>
+    <div class="scanline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-[100] pointer-events-none">
+        <div class="flex items-center justify-between px-10 py-8 max-w-[1600px] mx-auto pointer-events-auto">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 glass flex items-center justify-center font-bold text-xl border-cyan-500/50">
+                    <span class="text-cyan-400">HE</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold tracking-[0.3em] text-xs">HAWK-EYE <span
+                            class="text-cyan-400">FORENSIC</span></span>
+                    <span class="mono text-[8px] opacity-40 uppercase">The Forensic Department</span>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex gap-12 text-[10px] uppercase tracking-[0.3em] font-medium opacity-50">
+                <a href="#hero" class="hover:opacity-100 transition-opacity">Protocol</a>
+                <a href="#features" class="hover:opacity-100 transition-opacity">Neural Core</a>
+                <a href="#database" class="hover:opacity-100 transition-opacity">Records</a>
+                <a href="#" class="hover:opacity-100 transition-opacity">Terminal</a>
+            </div>
+
+            <button onclick="window.location.href='/admin'"
+                class="glass px-8 py-3 rounded-full text-[10px] uppercase tracking-widest font-bold border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20">
+                Authorized Login
+            </button>
+        </div>
+    </nav>
+
+    <!-- 3D Model Container for NLP Assistant -->
+    <div id="model-container" onclick="window.location.href='/nlp-description'" title="Click to open NLP Assistant">
+        <div class="loading-3d" id="loading-text">Loading 3D Model...</div>
+        <div id="model-tooltip">Click to Open NLP Assistant</div>
+    </div>
+
+    <!-- Speech Bubble for NLP Model -->
+    <div id="nlp-speech-bubble">
+        <div class="nlp-bubble-body">
+            <p class="nlp-bubble-text">Hey! <span class="highlight">Click me</span> <span class="emoji">👋</span></p>
+            <p class="nlp-bubble-text">I'm your <span class="highlight">NLP Assistant</span></p>
+        </div>
+        <div class="nlp-bubble-tail"></div>
+    </div>
+
+    <!-- 1. Hero Section -->
+    <section id="hero" class="section">
+        <div class="content-wrap">
+            <div class="reveal-card max-w-3xl">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
+                    <span class="mono text-[10px] uppercase tracking-[0.4em] text-cyan-400">Active Node: System
+                        Ready</span>
+                </div>
+                <h1 class="text-7xl md:text-9xl font-bold leading-[0.85] mb-8">
+                    Face<br /><span class="gradient-cyan">Synthesis.</span>
+                </h1>
+                <p class="text-xl text-white/40 max-w-xl mb-12 leading-relaxed font-light">
+                    The next generation of forensic identification. Transform fragmented descriptions and hand-drawn
+                    sketches into actionable biometric data.
+                </p>
+                <div class="flex gap-6 pointer-events-auto">
+                    <button id="reconstructBtn" onclick="window.location.href='/sketch'"
+                        class="bg-cyan-500 text-black px-12 py-5 font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-white transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)]">
+                        Initialize Scan
+                    </button>
+                    <button class="glass px-12 py-5 font-bold uppercase tracking-[0.2em] text-[10px]">
+                        System Specs
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Action Cards Section (The Core Functions) -->
+    <section id="features" class="section">
+        <div class="content-wrap">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 px-4">
+                <div onclick="window.location.href='/recognize'"
+                    class="reveal-card action-card glass border-purple-500/30 group">
+                    <div
+                        class="w-20 h-20 mb-6 flex items-center justify-center rounded-full bg-purple-500/10 border border-purple-500/20 group-hover:scale-110 transition-transform">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.5">
+                            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                    </div>
+                    <h2 class="mono">UPLOAD<br /><span class="text-purple-400">EVIDENCE</span></h2>
+                    <p class="text-[10px] opacity-30 px-10 mt-4 leading-relaxed uppercase tracking-widest">Supports
+                        high-res scans, pencil sketches, and thermal imaging.</p>
+                </div>
+
+                <div onclick="window.location.href='/sketch'"
+                    class="reveal-card action-card glass border-green-500/30 group">
+                    <div
+                        class="w-20 h-20 mb-6 flex items-center justify-center rounded-full bg-green-500/10 border border-green-500/20 group-hover:scale-110 transition-transform">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5">
+                            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <path d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                        </svg>
+                    </div>
+                    <h2 class="mono">SKETCH<br /><span class="text-green-400">CREATION</span></h2>
+                    <p class="text-[10px] opacity-30 px-10 mt-4 leading-relaxed uppercase tracking-widest">Manual
+                        composite sketch tool with component-based face building.</p>
+                </div>
+
+                <div onclick="window.location.href='/admin'"
+                    class="reveal-card action-card glass border-amber-500/30 group">
+                    <div
+                        class="w-20 h-20 mb-6 flex items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20 group-hover:scale-110 transition-transform">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5">
+                            <path
+                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                    </div>
+                    <h2 class="mono">ADMIN<br /><span class="text-amber-400">DATABASE</span></h2>
+                    <p class="text-[10px] opacity-30 px-10 mt-4 leading-relaxed uppercase tracking-widest">Secure access
+                        to global identity nodes and encrypted records.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Technical Specs Section -->
+    <section id="database" class="section">
+        <div class="content-wrap flex justify-end">
+            <div class="reveal-card max-w-xl text-right">
+                <h2 class="text-5xl font-bold mb-8">Forensic Precision.</h2>
+                <p class="text-white/40 text-lg mb-10 leading-relaxed font-light">
+                    Our proprietary Neural Bridge technology reconciles the subjectivity of witness memory with the
+                    mathematical certainty of facial landmarks.
+                </p>
+                <div class="grid grid-cols-2 gap-12 border-t border-white/10 pt-10 text-left">
+                    <div class="glass p-6">
+                        <div class="text-3xl font-bold text-cyan-400 mb-2">99.8%</div>
+                        <div class="mono text-[10px] uppercase tracking-widest opacity-40">Match Accuracy</div>
+                    </div>
+                    <div class="glass p-6">
+                        <div class="text-3xl font-bold text-purple-400 mb-2">142ms</div>
+                        <div class="mono text-[10px] uppercase tracking-widest opacity-40">Processing Time</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // ==========================================
+        // MAIN BACKGROUND 3D SCENE
+        // ==========================================
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const coreGroup = new THREE.Group();
+        scene.add(coreGroup);
+
+        // NLP 3D Model - FBX Loader
+        let nlpModel = null;
+        const loader = new THREE.FBXLoader();
+        loader.load(
+            '/static/models/nlp.fbx',
+            function (object) {
+                nlpModel = object;
+                // Scale and position the model appropriately
+                object.scale.set(0.02, 0.02, 0.02);
+                object.position.set(3, 0, 0);
+                object.rotation.y = Math.PI / 4;
+
+                // Apply emissive material to make it visible and glowing
+                object.traverse(function (child) {
+                    if (child.isMesh) {
+                        child.material = new THREE.MeshStandardMaterial({
+                            color: 0xa855f7,
+                            emissive: 0xa855f7,
+                            emissiveIntensity: 0.3,
+                            metalness: 0.8,
+                            roughness: 0.2,
+                            transparent: true,
+                            opacity: 0.9
+                        });
+                    }
+                });
+
+                coreGroup.add(object);
+                console.log('NLP model loaded successfully');
+            },
+            function (xhr) {
+                console.log('NLP model loading: ' + (xhr.loaded / xhr.total * 100) + '% loaded');
+            },
+            function (error) {
+                console.error('Error loading NLP model:', error);
+            }
+        );
+
+        // Forensic DNA Helix Structure - ENHANCED VISIBILITY
+        const dnaGroup = new THREE.Group();
+        const dnaNodes = 50;
+        const dnaRadius = 1.5;
+        const dnaHeight = 10;
+
+        // Create materials with emissive glow for better visibility
+        const mat1 = new THREE.MeshBasicMaterial({
+            color: 0x00e5ff,
+            transparent: true,
+            opacity: 1
+        });
+        const mat2 = new THREE.MeshBasicMaterial({
+            color: 0xa855f7,
+            transparent: true,
+            opacity: 1
+        });
+
+        for (let i = 0; i < dnaNodes; i++) {
+            const y = (i / dnaNodes) * dnaHeight - (dnaHeight / 2);
+            const angle = i * 0.4;
+
+            // Larger sphere nodes for better visibility
+            const sphereGeom = new THREE.SphereGeometry(0.12, 16, 16);
+
+            const node1 = new THREE.Mesh(sphereGeom, mat1);
+            node1.position.set(Math.cos(angle) * dnaRadius, y, Math.sin(angle) * dnaRadius);
+            dnaGroup.add(node1);
+
+            const node2 = new THREE.Mesh(sphereGeom, mat2);
+            node2.position.set(Math.cos(angle + Math.PI) * dnaRadius, y, Math.sin(angle + Math.PI) * dnaRadius);
+            dnaGroup.add(node2);
+
+            // Connector lines (Rungs) - more visible
+            if (i % 2 === 0) {
+                const connectorGeom = new THREE.CylinderGeometry(0.03, 0.03, dnaRadius * 2);
+                const connectorMat = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                const connector = new THREE.Mesh(connectorGeom, connectorMat);
+                connector.position.y = y;
+                connector.rotation.z = Math.PI / 2;
+                connector.rotation.y = -angle;
+                dnaGroup.add(connector);
+            }
+        }
+        coreGroup.add(dnaGroup);
+
+        // Add ambient light for overall scene illumination
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        // Add directional light for FBX model visibility
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+
+        // Add another directional light from opposite side
+        const directionalLight2 = new THREE.DirectionalLight(0xa855f7, 0.5);
+        directionalLight2.position.set(-5, -5, -5);
+        scene.add(directionalLight2);
+
+        // Central "Core" Light - brighter
+        const centralLight = new THREE.PointLight(0x00e5ff, 5, 20);
+        coreGroup.add(centralLight);
+
+        // Add secondary purple light
+        const purpleLight = new THREE.PointLight(0xa855f7, 3, 15);
+        purpleLight.position.set(2, 2, 2);
+        coreGroup.add(purpleLight);
+
+        // Particle System
+        const particleCount = 35000;
+        const sphereRadius = 4.5;
+        const positions = new Float32Array(particleCount * 3);
+        const originalPositions = new Float32Array(particleCount * 3);
+        const velocities = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount; i++) {
+            const phi = Math.acos(-1 + (2 * i) / particleCount);
+            const theta = Math.sqrt(particleCount * Math.PI) * phi;
+            const x = sphereRadius * Math.cos(theta) * Math.sin(phi);
+            const y = sphereRadius * Math.sin(theta) * Math.sin(phi);
+            const z = sphereRadius * Math.cos(phi);
+            const idx = i * 3;
+            originalPositions[idx] = x;
+            originalPositions[idx + 1] = y;
+            originalPositions[idx + 2] = z;
+            positions[idx] = x;
+            positions[idx + 1] = y;
+            positions[idx + 2] = z;
+            velocities[idx] = (Math.random() - 0.5) * 6;
+            velocities[idx + 1] = (Math.random() - 0.5) * 6;
+            velocities[idx + 2] = (Math.random() - 0.5) * 6;
+            const r = Math.random();
+            if (r > 0.8) { colors[idx] = 0.0; colors[idx + 1] = 0.9; colors[idx + 2] = 1.0; }
+            else if (r > 0.6) { colors[idx] = 0.6; colors[idx + 1] = 0.3; colors[idx + 2] = 1.0; }
+            else { colors[idx] = 1.0; colors[idx + 1] = 1.0; colors[idx + 2] = 1.0; }
+        }
+
+        const particleGeom = new THREE.BufferGeometry();
+        particleGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        // Increased base particle size for better visibility
+        const particleMaterial = new THREE.PointsMaterial({
+            size: 0.025,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particleSystem = new THREE.Points(particleGeom, particleMaterial);
+        coreGroup.add(particleSystem);
+
+        camera.position.z = 12;
+
+        /** ANIMATION & INTERACTION **/
+        let isExploding = false;
+        const blastParams = { factor: 0, rotationSpeed: 0.002, dnaSpin: 0.01 };
+
+        const triggerBlast = () => {
+            if (isExploding) return;
+            isExploding = true;
+            gsap.fromTo("#flash", { opacity: 0.5 }, { opacity: 0, duration: 0.8 });
+
+            gsap.to(blastParams, {
+                factor: 35,
+                duration: 0.8,
+                ease: "expo.out",
+                onComplete: () => {
+                    gsap.to(blastParams, {
+                        factor: 0,
+                        duration: 3.5,
+                        ease: "elastic.out(1, 0.4)",
+                        onComplete: () => isExploding = false
+                    });
+                }
+            });
+
+            gsap.to(dnaGroup.rotation, { y: dnaGroup.rotation.y + Math.PI * 8, duration: 4, ease: "power4.inOut" });
+            gsap.to(coreGroup.rotation, { y: coreGroup.rotation.y + Math.PI * 4, duration: 3, ease: "power4.inOut" });
+
+            gsap.fromTo(centralLight, { intensity: 2 }, { intensity: 30, duration: 0.4, yoyo: true, repeat: 1 });
+        };
+
+        // Scroll animations
+        document.querySelectorAll('.reveal-card').forEach((card) => {
+            gsap.to(card, {
+                opacity: 1, y: 0, duration: 1.2, ease: "power3.out",
+                scrollTrigger: { trigger: card, start: "top 85%", toggleActions: "play none none reverse" }
+            });
+        });
+
+        let scrollProgress = 0;
+        ScrollTrigger.create({
+            trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.5,
+            onUpdate: (self) => {
+                scrollProgress = self.progress;
+                camera.position.x = Math.sin(scrollProgress * Math.PI) * 6;
+                camera.position.z = 12 + scrollProgress * 10;
+                camera.position.y = -scrollProgress * 5;
+                camera.lookAt(0, 0, 0);
+                blastParams.rotationSpeed = 0.002 + scrollProgress * 0.02;
+                dnaGroup.scale.set(1 + scrollProgress, 1 + scrollProgress, 1 + scrollProgress);
+            }
+        });
+
+        document.getElementById('reconstructBtn').addEventListener('click', triggerBlast);
+        const mouse = new THREE.Vector2();
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            if (raycaster.intersectObject(particleSystem).length > 0) triggerBlast();
+        });
+
+        const lerpMouse = new THREE.Vector2();
+        function animate() {
+            requestAnimationFrame(animate);
+            lerpMouse.x += (mouse.x - lerpMouse.x) * 0.05;
+            lerpMouse.y += (mouse.y - lerpMouse.y) * 0.05;
+            coreGroup.position.x = lerpMouse.x * 2;
+            coreGroup.position.y = lerpMouse.y * 2;
+
+            coreGroup.rotation.y += blastParams.rotationSpeed;
+            dnaGroup.rotation.y += blastParams.dnaSpin;
+
+            // Animate NLP model rotation
+            if (nlpModel) {
+                nlpModel.rotation.y += 0.005;
+                nlpModel.position.y = Math.sin(Date.now() * 0.001) * 0.3;
+            }
+
+            // Particle Size & Position updates
+            // Size scales with scroll progress AND blast factor
+            particleMaterial.size = 0.015 + (scrollProgress * 0.02) + (blastParams.factor * 0.005);
+
+            const posAttr = particleGeom.attributes.position;
+            for (let i = 0; i < particleCount; i++) {
+                const idx = i * 3;
+                posAttr.array[idx] = originalPositions[idx] + (velocities[idx] * blastParams.factor);
+                posAttr.array[idx + 1] = originalPositions[idx + 1] + (velocities[idx + 1] * blastParams.factor);
+                posAttr.array[idx + 2] = originalPositions[idx + 2] + (velocities[idx + 2] * blastParams.factor);
+            }
+            posAttr.needsUpdate = true;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = animate;
+
+        // ==========================================
+        // 3D MODEL VIEWER FOR NLP ASSISTANT
+        // ==========================================
+        let buttonNLPScene, buttonNLPCamera, buttonNLPRenderer, buttonNLPModel, buttonNLPMixer, buttonNLPClock;
+        const modelContainer = document.getElementById('model-container');
+        const loadingText = document.getElementById('loading-text');
+
+        function initNLPModel() {
+            // Scene setup
+            buttonNLPScene = new THREE.Scene();
+            buttonNLPScene.background = null; // Transparent background
+
+            // Camera setup
+            buttonNLPCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            buttonNLPCamera.position.set(0, 1, 3);
+
+            // Renderer setup
+            buttonNLPRenderer = new THREE.WebGLRenderer({
+                alpha: true,
+                antialias: true
+            });
+            buttonNLPRenderer.setSize(300, 300);
+            buttonNLPRenderer.setPixelRatio(window.devicePixelRatio);
+            buttonNLPRenderer.outputEncoding = THREE.sRGBEncoding;
+            buttonNLPRenderer.domElement.style.borderRadius = '50%';
+            modelContainer.insertBefore(buttonNLPRenderer.domElement, modelContainer.firstChild);
+
+            // Lighting
+            const nlpAmbientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            buttonNLPScene.add(nlpAmbientLight);
+
+            const nlpDirectionalLight = new THREE.DirectionalLight(0x00e5ff, 0.8);
+            nlpDirectionalLight.position.set(5, 5, 5);
+            buttonNLPScene.add(nlpDirectionalLight);
+
+            const nlpBackLight = new THREE.DirectionalLight(0xa855f7, 0.4);
+            nlpBackLight.position.set(-5, 5, -5);
+            buttonNLPScene.add(nlpBackLight);
+
+            // Clock for animations
+            buttonNLPClock = new THREE.Clock();
+
+            // Load FBX Model
+            const nlpLoader = new THREE.FBXLoader();
+            nlpLoader.load(
+                '/static/models/nlp.fbx',
+                function (object) {
+                    loadingText.style.display = 'none';
+
+                    // Adjust model scale and position
+                    const box = new THREE.Box3().setFromObject(object);
+                    const size = box.getSize(new THREE.Vector3());
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const scale = 2 / maxDim;
+                    object.scale.set(scale, scale, scale);
+
+                    // Center the model
+                    box.setFromObject(object);
+                    const center = box.getCenter(new THREE.Vector3());
+                    object.position.sub(center);
+
+                    buttonNLPModel = object;
+                    buttonNLPScene.add(buttonNLPModel);
+
+                    // Setup animation if exists
+                    if (object.animations && object.animations.length > 0) {
+                        buttonNLPMixer = new THREE.AnimationMixer(object);
+                        const action = buttonNLPMixer.clipAction(object.animations[0]);
+                        action.play();
+                    }
+                },
+                function (xhr) {
+                    const percent = (xhr.loaded / xhr.total * 100).toFixed(0);
+                    loadingText.textContent = `Loading: ${percent}%`;
+                },
+                function (error) {
+                    console.error('Error loading FBX model:', error);
+                    loadingText.textContent = 'Model not found';
+                    loadingText.style.color = '#ef4444';
+                }
+            );
+
+            // Start animation loop
+            animateNLPModel();
+        }
+
+        function animateNLPModel() {
+            requestAnimationFrame(animateNLPModel);
+
+            const delta = buttonNLPClock.getDelta();
+
+            // Update animation mixer
+            if (buttonNLPMixer) buttonNLPMixer.update(delta);
+
+            buttonNLPRenderer.render(buttonNLPScene, buttonNLPCamera);
+        }
+
+        // Cursor following - only when cursor is near the model
+        let targetRotationX = 0;
+        let targetRotationY = 0;
+
+        // Raycaster for hover detection on NLP model
+        const nlpRaycaster = new THREE.Raycaster();
+        const nlpMouse = new THREE.Vector2();
+        const speechBubble = document.getElementById('nlp-speech-bubble');
+        let isHoveringModel = false;
+
+        document.addEventListener('mousemove', function (event) {
+            if (!buttonNLPModel) return;
+
+            // Get model container position
+            const rect = modelContainer.getBoundingClientRect();
+            const modelCenterX = rect.left + rect.width / 2;
+            const modelCenterY = rect.top + rect.height / 2;
+
+            // Calculate distance from cursor to model center
+            const distanceX = event.clientX - modelCenterX;
+            const distanceY = event.clientY - modelCenterY;
+            const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+
+            // Raycaster hover detection on the NLP model canvas
+            const isOverContainer = (
+                event.clientX >= rect.left && event.clientX <= rect.right &&
+                event.clientY >= rect.top && event.clientY <= rect.bottom
+            );
+
+            if (isOverContainer) {
+                // Convert mouse to normalized coordinates relative to the model container
+                nlpMouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                nlpMouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+                nlpRaycaster.setFromCamera(nlpMouse, buttonNLPCamera);
+                const intersects = nlpRaycaster.intersectObject(buttonNLPModel, true);
+
+                if (intersects.length > 0) {
+                    if (!isHoveringModel) {
+                        isHoveringModel = true;
+                        speechBubble.classList.add('visible');
+                    }
+                    // Position bubble above the model container
+                    speechBubble.style.right = '20px';
+                    speechBubble.style.bottom = (window.innerHeight - rect.top - 60) + 'px';
+                } else {
+                    if (isHoveringModel) {
+                        isHoveringModel = false;
+                        speechBubble.classList.remove('visible');
+                    }
+                }
+            } else {
+                if (isHoveringModel) {
+                    isHoveringModel = false;
+                    speechBubble.classList.remove('visible');
+                }
+            }
+
+            // Only follow cursor if within 300px of the model
+            const followRadius = 300;
+            if (distance < followRadius) {
+                // Calculate rotation based on cursor position (limited range)
+                targetRotationY = (distanceX / followRadius) * 1.2;
+                targetRotationX = -(distanceY / followRadius) * 0.3;
+
+                // Smoothly interpolate to target rotation
+                buttonNLPModel.rotation.y += (targetRotationY - buttonNLPModel.rotation.y) * 0.05;
+                buttonNLPModel.rotation.x += (targetRotationX - buttonNLPModel.rotation.x) * 0.05;
+            } else {
+                // Smoothly return to front-facing position
+                buttonNLPModel.rotation.y += (0 - buttonNLPModel.rotation.y) * 0.05;
+                buttonNLPModel.rotation.x += (0 - buttonNLPModel.rotation.x) * 0.05;
+            }
+        });
+
+        // Voice Interaction for 3D Model
+        const voiceContainer = document.getElementById('model-container');
+        let hasWelcomed = false;
+
+        function playWelcome() {
+            if (hasWelcomed || window.speechSynthesis.speaking) return;
+
+            const text = "Hey, click me! I am your NLP Assistant.";
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            // Attempt to select a good voice
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Female')) || voices[0];
+            if (preferredVoice) utterance.voice = preferredVoice;
+
+            utterance.rate = 1.0;
+            utterance.pitch = 1.1;
+
+            window.speechSynthesis.speak(utterance);
+            hasWelcomed = true;
+
+            // Reset after 8 seconds to allow replay
+            setTimeout(() => { hasWelcomed = false; }, 8000);
+        }
+
+        if (voiceContainer) {
+            voiceContainer.addEventListener('mouseenter', playWelcome);
+
+            // Also ensure voices are loaded
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // Initialize NLP model viewer after page loads
+        window.addEventListener('load', initNLPModel);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Hawkeye</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #050510;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(0, 243, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(168, 85, 247, 0.08) 0%, transparent 50%);
+        }
+
+        .login-container {
+            width: 440px;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 20px;
+            padding: 50px 40px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.1);
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 22px;
+            background: linear-gradient(45deg, #00f3ff, transparent, #a855f7, transparent, #00f3ff);
+            background-size: 400% 400%;
+            animation: borderGlow 8s ease infinite;
+            z-index: -1;
+        }
+
+        @keyframes borderGlow {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .shield-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 25px;
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(168, 85, 247, 0.2));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(0, 243, 255, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 30px rgba(0, 243, 255, 0.5);
+            }
+        }
+
+        .shield-icon span {
+            font-size: 36px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            font-size: 1.4rem;
+            color: #00f3ff;
+            margin-bottom: 8px;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.85rem;
+            margin-bottom: 35px;
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: #00f3ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 243, 255, 0.15);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-family: 'Rajdhani', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #00f3ff;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid #00f3ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.15), rgba(0, 243, 255, 0.05));
+            color: #00f3ff;
+        }
+
+        .btn-primary:hover {
+            background: #00f3ff;
+            color: #050510;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.4);
+        }
+
+        .btn-otp {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(168, 85, 247, 0.05));
+            color: #a855f7;
+            border-color: #a855f7;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+        }
+
+        .btn-otp:hover {
+            background: #a855f7;
+            color: white;
+            box-shadow: 0 0 30px rgba(168, 85, 247, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #ef4444;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #10b981;
+        }
+
+        .alert-info {
+            background: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            color: #a855f7;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color: rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.3s;
+        }
+
+        .back-link:hover {
+            color: white;
+        }
+
+        /* Step indicator */
+        .steps {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: #00f3ff;
+            box-shadow: 0 0 10px #00f3ff;
+        }
+
+        .step-dot.done {
+            background: #10b981;
+        }
+
+        /* Step sections */
+        .step-section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .step-section.active {
+            display: block;
+        }
+
+        /* OTP input styling */
+        .otp-input {
+            text-align: center;
+            font-size: 1.8rem !important;
+            letter-spacing: 12px;
+            font-family: 'Orbitron', sans-serif !important;
+        }
+
+        .timer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+
+        .timer span {
+            color: #a855f7;
+            font-weight: bold;
+        }
+
+        .resend-link {
+            color: #a855f7;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* Particles */
+        .particle {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: #00f3ff;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: floatUp 6s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+
+            20% {
+                opacity: 0.3;
+            }
+
+            100% {
+                transform: translateY(-100vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        .step-label {
+            text-align: center;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .email-display {
+            text-align: center;
+            color: #00f3ff;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            padding: 8px;
+            background: rgba(0, 243, 255, 0.05);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 243, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Particles -->
+    <div class="particle" style="left: 10%; animation-delay: 0s;"></div>
+    <div class="particle" style="left: 25%; animation-delay: 1.5s;"></div>
+    <div class="particle" style="left: 45%; animation-delay: 3s;"></div>
+    <div class="particle" style="left: 65%; animation-delay: 0.8s;"></div>
+    <div class="particle" style="left: 80%; animation-delay: 2.2s;"></div>
+    <div class="particle" style="left: 90%; animation-delay: 4s;"></div>
+
+    <div class="login-container">
+        <div class="login-card">
+            <div class="shield-icon">
+                <span>🛡️</span>
+            </div>
+
+            <h1>ADMIN ACCESS</h1>
+            <p class="subtitle">AUTHORIZED PERSONNEL ONLY</p>
+
+            <!-- Step Indicator -->
+            <div class="steps">
+                <div class="step-dot active" id="dot1"></div>
+                <div class="step-dot" id="dot2"></div>
+                <div class="step-dot" id="dot3"></div>
+            </div>
+
+            <div id="alert-box"></div>
+
+            <!-- STEP 1: Email -->
+            <div class="step-section active" id="step1">
+                <div class="step-label">Step 1 — Email Verification</div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="emailInput" placeholder="Enter admin email" autocomplete="email" required>
+                </div>
+                <button class="btn btn-primary" onclick="verifyEmail()">VERIFY EMAIL</button>
+            </div>
+
+            <!-- STEP 2: Password -->
+            <div class="step-section" id="step2">
+                <div class="step-label">Step 2 — Password</div>
+                <div class="email-display" id="emailDisplay"></div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="passwordInput" placeholder="Enter password"
+                        autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary" onclick="verifyPassword()">VERIFY & SEND OTP</button>
+            </div>
+
+            <!-- STEP 3: OTP -->
+            <div class="step-section" id="step3">
+                <div class="step-label">Step 3 — OTP Verification</div>
+                <div class="email-display" id="otpEmailHint"></div>
+                <div class="form-group">
+                    <label>Enter OTP</label>
+                    <input type="text" id="otpInput" class="otp-input" placeholder="------" maxlength="6"
+                        autocomplete="one-time-code">
+                </div>
+                <button class="btn btn-otp" onclick="verifyOTP()">VERIFY OTP & LOGIN</button>
+                <div class="timer" id="timerDiv">
+                    OTP expires in <span id="countdown">60</span>s · <span class="resend-link" id="resendLink"
+                        onclick="resendOTP()" style="display:none;">Resend OTP</span>
+                </div>
+            </div>
+
+            <a href="/" class="back-link">← Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let userEmail = '';
+        let countdownInterval = null;
+
+        function goToStep(step) {
+            // Hide all steps
+            document.querySelectorAll('.step-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.step-dot').forEach(d => { d.classList.remove('active'); d.classList.remove('done'); });
+
+            // Mark completed steps
+            for (let i = 1; i < step; i++) {
+                document.getElementById('dot' + i).classList.add('done');
+            }
+
+            // Show current step
+            document.getElementById('step' + step).classList.add('active');
+            document.getElementById('dot' + step).classList.add('active');
+            currentStep = step;
+
+            // Focus the input in the new step
+            setTimeout(() => {
+                const input = document.querySelector('#step' + step + ' input');
+                if (input) input.focus();
+            }, 100);
+        }
+
+        async function verifyEmail() {
+            const email = document.getElementById('emailInput').value.trim();
+            if (!email || !email.includes('@')) {
+                showAlert('Please enter a valid email address.', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/verify-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    userEmail = email;
+                    document.getElementById('emailDisplay').textContent = '📧 ' + email;
+                    showAlert('Email recognized. Enter your password.', 'success');
+                    setTimeout(() => {
+                        clearAlert();
+                        goToStep(2);
+                    }, 800);
+                } else {
+                    showAlert(data.error || 'Email not registered.', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error.', 'error');
+            }
+        }
+
+        async function verifyPassword() {
+            const password = document.getElementById('passwordInput').value;
+            if (!password) {
+                showAlert('Please enter your password.', 'error');
+                return;
+            }
+
+            try {
+                showAlert('Verifying credentials...', 'info');
+
+                const res = await fetch('/api/admin/verify-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userEmail, password: password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('otpEmailHint').textContent = '📨 OTP sent to ' + data.email_hint;
+                    showAlert('OTP sent to your email!', 'success');
+                    setTimeout(() => {
+                        clearAlert();
+                        goToStep(3);
+                        startCountdown(60);
+                    }, 1000);
+                } else {
+                    showAlert(data.error || 'Wrong password.', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error.', 'error');
+            }
+        }
+
+        async function verifyOTP() {
+            const otp = document.getElementById('otpInput').value.trim();
+            if (!otp || otp.length !== 6) {
+                showAlert('Please enter the 6-digit OTP.', 'error');
+                return;
+            }
+
+            try {
+                showAlert('Verifying OTP...', 'info');
+
+                const res = await fetch('/api/admin/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userEmail, otp: otp })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showAlert('✅ Access Granted! Redirecting...', 'success');
+                    if (countdownInterval) clearInterval(countdownInterval);
+                    setTimeout(() => {
+                        window.location.href = '/admin';
+                    }, 1200);
+                } else {
+                    showAlert(data.error || 'Invalid OTP.', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error.', 'error');
+            }
+        }
+
+        async function resendOTP() {
+            document.getElementById('resendLink').style.display = 'none';
+            try {
+                const password = document.getElementById('passwordInput').value;
+                const res = await fetch('/api/admin/verify-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userEmail, password: password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showAlert('New OTP sent!', 'success');
+                    startCountdown(60);
+                } else {
+                    showAlert('Failed to resend OTP.', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error.', 'error');
+            }
+        }
+
+        function startCountdown(seconds) {
+            if (countdownInterval) clearInterval(countdownInterval);
+            let remaining = seconds;
+            const span = document.getElementById('countdown');
+            const resendLink = document.getElementById('resendLink');
+            resendLink.style.display = 'none';
+            span.textContent = remaining;
+
+            countdownInterval = setInterval(() => {
+                remaining--;
+                span.textContent = remaining;
+                if (remaining <= 0) {
+                    clearInterval(countdownInterval);
+                    span.textContent = '0';
+                    resendLink.style.display = 'inline';
+                }
+            }, 1000);
+        }
+
+        function showAlert(msg, type) {
+            document.getElementById('alert-box').innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+        }
+
+        function clearAlert() {
+            document.getElementById('alert-box').innerHTML = '';
+        }
+
+        // Allow Enter key to submit
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (currentStep === 1) verifyEmail();
+                else if (currentStep === 2) verifyPassword();
+                else if (currentStep === 3) verifyOTP();
+            }
+        });
+    </script>
+</body>
+
+</html>

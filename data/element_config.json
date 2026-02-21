@@ -1,0 +1,245 @@
+{
+    "canvas": {
+        "width": 640,
+        "referenceHead": "02",
+        "height": 600
+    },
+    "elements": {
+        "head": {
+            "01": {
+                "file": "elements/sketch elements/head/01.png",
+                "rotation": 0,
+                "x": 165,
+                "width": 320,
+                "y": 60,
+                "scale": 1,
+                "height": 480
+            },
+            "02": {
+                "file": "elements/sketch elements/head/02.png",
+                "rotation": 0,
+                "x": 165,
+                "width": 320,
+                "y": 60,
+                "scale": 1,
+                "height": 480
+            },
+            "03": {
+                "file": "elements/sketch elements/head/03.png",
+                "rotation": 0,
+                "x": 165,
+                "width": 320,
+                "y": 60,
+                "scale": 1,
+                "height": 480
+            }
+        },
+        "nose": {
+            "01": {
+                "file": "elements/sketch elements/nose/01.png",
+                "rotation": 0,
+                "x": 285,
+                "width": 80,
+                "y": 320,
+                "scale": 1,
+                "height": 100
+            },
+            "02": {
+                "file": "elements/sketch elements/nose/02.png",
+                "rotation": 0,
+                "x": 285,
+                "width": 80,
+                "y": 320,
+                "scale": 1,
+                "height": 100
+            }
+        },
+        "hair": {
+            "01": {
+                "file": "elements/sketch elements/hair/01.png",
+                "rotation": 0,
+                "x": 90,
+                "width": 470,
+                "y": -30,
+                "scale": 1,
+                "height": 500
+            },
+            "02": {
+                "file": "elements/sketch elements/hair/02.png",
+                "rotation": 0,
+                "x": 90,
+                "width": 470,
+                "y": -30,
+                "scale": 1,
+                "height": 500
+            },
+            "13": {
+                "file": "elements/sketch elements/hair/13.png",
+                "rotation": 0,
+                "x": 83,
+                "width": 419,
+                "y": 23,
+                "scale": 1,
+                "height": 446
+            },
+            "15": {
+                "file": "elements/sketch elements/hair/15.png",
+                "rotation": 0,
+                "x": 37,
+                "width": 563,
+                "y": -35,
+                "scale": 1,
+                "height": 599
+            },
+            "06": {
+                "file": "elements/sketch elements/hair/06.png",
+                "rotation": 0,
+                "x": 90,
+                "width": 470,
+                "y": -30,
+                "scale": 1,
+                "height": 500
+            }
+        },
+        "lips": {
+            "01": {
+                "file": "elements/sketch elements/lips/01.png",
+                "rotation": 0,
+                "x": 265,
+                "width": 120,
+                "y": 410,
+                "scale": 1,
+                "height": 60
+            },
+            "02": {
+                "file": "elements/sketch elements/lips/02.png",
+                "rotation": 0,
+                "x": 265,
+                "width": 120,
+                "y": 410,
+                "scale": 1,
+                "height": 60
+            }
+        },
+        "ears": {
+            "01": {
+                "file": "elements/sketch elements/more/01.png",
+                "rotation": 0,
+                "x": 180,
+                "width": 50,
+                "y": 210,
+                "scale": 1,
+                "height": 120
+            }
+        },
+        "facialHair": {
+            "01": {
+                "file": "elements/sketch elements/mustach/01.png",
+                "rotation": 0,
+                "x": 255,
+                "width": 140,
+                "y": 390,
+                "scale": 1,
+                "height": 80
+            },
+            "02": {
+                "file": "elements/sketch elements/mustach/02.png",
+                "rotation": 0,
+                "x": 255,
+                "width": 140,
+                "y": 380,
+                "scale": 1,
+                "height": 80
+            },
+            "08": {
+                "file": "elements/sketch elements/mustach/08.png",
+                "rotation": 0,
+                "x": 200,
+                "width": 250,
+                "y": 360,
+                "scale": 1,
+                "height": 200
+            }
+        },
+        "eyebrows": {
+            "01": {
+                "file": "elements/sketch elements/eyebrows/01.png",
+                "rotation": 0,
+                "x": 215,
+                "width": 220,
+                "y": 210,
+                "scale": 1,
+                "height": 50
+            },
+            "02": {
+                "file": "elements/sketch elements/eyebrows/02.png",
+                "rotation": 0,
+                "x": 215,
+                "width": 220,
+                "y": 210,
+                "scale": 1,
+                "height": 50
+            }
+        },
+        "eyes": {
+            "woman": {
+                "01": {
+                    "file": "elements/sketch elements/eyes/woman/01.png",
+                    "rotation": 0,
+                    "x": 215,
+                    "width": 220,
+                    "y": 245,
+                    "scale": 1,
+                    "height": 80
+                },
+                "02": {
+                    "file": "elements/sketch elements/eyes/woman/02.png",
+                    "rotation": 0,
+                    "x": 215,
+                    "width": 220,
+                    "y": 245,
+                    "scale": 1,
+                    "height": 80
+                },
+                "8": {
+                    "file": "elements/sketch elements/eyes/woman/08.png",
+                    "rotation": 0,
+                    "x": 250,
+                    "width": 220,
+                    "y": 204,
+                    "scale": 1,
+                    "height": 80
+                }
+            },
+            "man": {
+                "01": {
+                    "file": "elements/sketch elements/eyes/man/01.png",
+                    "rotation": 0,
+                    "x": 215,
+                    "width": 220,
+                    "y": 250,
+                    "scale": 1,
+                    "height": 80
+                },
+                "02": {
+                    "file": "elements/sketch elements/eyes/man/02.png",
+                    "rotation": 0,
+                    "x": 215,
+                    "width": 220,
+                    "y": 250,
+                    "scale": 1,
+                    "height": 80
+                },
+                "9": {
+                    "file": "elements/sketch elements/eyes/man/09.png",
+                    "rotation": 0,
+                    "x": 189,
+                    "width": 220,
+                    "y": 228,
+                    "scale": 1,
+                    "height": 80
+                }
+            }
+        }
+    }
+}
